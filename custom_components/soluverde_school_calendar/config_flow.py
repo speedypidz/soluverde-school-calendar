@@ -22,6 +22,11 @@ EXAMPLES = (
 
 def profile_fields(names, values):
     fields = {vol.Required("academy"): vol.In(names)}
+    nancy, local = local_fields(values.get("academy", ""), values.get("department"))
+    if nancy:
+        fields[vol.Optional("department")] = vol.In(DEPARTMENTS)
+    if local:
+        fields[vol.Required("good_friday", default=values.get("good_friday", True))] = bool
     choices = list(EXAMPLES)
     for day in DAYS:
         value = values.get(day, "").strip()
@@ -38,66 +43,23 @@ def profile_fields(names, values):
     return fields
 
 
-class LocalHolidaySteps:
-    """Retain the validated profile until all local questions are answered."""
-
-    async def _profile(self, values, errors, previous=None):
-        self._pending = {"academy": values["academy"]}
-        self._previous = previous or {}
-        self._week = {}
-        for day in DAYS:
-            value = values.get(day, "").strip()
-            try:
-                if parse_day(value):
-                    self._week[day] = value
-            except ValueError:
-                errors[day] = "invalid_period"
-        if errors:
-            return None
-        nancy, local = local_fields(values["academy"])
-        if nancy:
-            return await self.async_step_department()
-        if local:
-            return await self.async_step_good_friday()
-        return self._finish()
-
-    async def async_step_department(self, user_input=None):
-        if user_input is None:
-            schema = vol.Schema({vol.Required("department"): vol.In(DEPARTMENTS)})
-            return self.async_show_form(
-                step_id="department",
-                data_schema=self.add_suggested_values_to_schema(schema, self._previous),
-            )
-        self._pending["department"] = user_input["department"]
-        if local_fields(**self._pending)[1]:
-            return await self.async_step_good_friday()
-        return self._finish()
-
-    async def async_step_good_friday(self, user_input=None):
-        if user_input is None or user_input.get("good_friday") not in ("open", "closed"):
-            selector = SelectSelector(SelectSelectorConfig(
-                options=["closed", "open"], mode="list", translation_key="good_friday",
-            ))
-            schema = vol.Schema({vol.Required("good_friday"): selector})
-            if ("good_friday" in self._previous
-                    and self._pending["academy"] == self._previous["academy"]):
-                choice = "closed" if self._previous["good_friday"] else "open"
-                schema = self.add_suggested_values_to_schema(schema, {"good_friday": choice})
-            return self.async_show_form(step_id="good_friday", data_schema=schema)
-        self._pending["good_friday"] = user_input["good_friday"] == "closed"
-        return self._finish()
-
-    def _finish(self):
-        options = location_options(self._pending)
-        assert options is not None
-        return self._save_profile({**options, **self._week})
+def profile_options(values, asked_department, errors):
+    """Validate the same schedule at creation and on later edits."""
+    options = location_options(values)
+    if options is None and "department" not in values and asked_department:
+        errors["department"] = "missing_department"
+    for day in DAYS:
+        value = values.get(day, "").strip()
+        try:
+            if parse_day(value) and options is not None:
+                options[day] = value
+        except ValueError:
+            errors[day] = "invalid_period"
+    return options
 
 
-class TimetableOptions(LocalHolidaySteps, config_entries.OptionsFlowWithReload):
+class TimetableOptions(config_entries.OptionsFlowWithReload):
     """Edit a whole profile without replacing its entry or entity IDs."""
-
-    def _save_profile(self, options):
-        return self.async_create_entry(title="", data=options)
 
     async def async_step_init(self, user_input=None):
         entry = self.config_entry
@@ -107,21 +69,17 @@ class TimetableOptions(LocalHolidaySteps, config_entries.OptionsFlowWithReload):
         values = {**entry.options, **previous} if user_input is None else user_input
         errors = {}
         if user_input is not None:
-            result = await self._profile(values, errors, previous)
-            if result is not None:
-                return result
+            options = profile_options(values, getattr(self, "_asked_department", False), errors)
+            if options is not None and not errors:
+                return self.async_create_entry(title="", data=options)
+        self._asked_department = local_fields(values["academy"])[0]
         fields = profile_fields(names, values)
         schema = self.add_suggested_values_to_schema(vol.Schema(fields), values)
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
 
-class SchoolFlow(LocalHolidaySteps, config_entries.ConfigFlow, domain=DOMAIN):
+class SchoolFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
-
-    def _save_profile(self, options):
-        return self.async_create_entry(
-            title=self._name, data={"academy": options["academy"]}, options=options
-        )
 
     @staticmethod
     @callback
@@ -146,11 +104,13 @@ class SchoolFlow(LocalHolidaySteps, config_entries.ConfigFlow, domain=DOMAIN):
                 errors["name"] = "duplicate_name"
             if user_input["academy"] not in names:
                 errors["base"] = "no_data"
-            self._name = name
-            result = await self._profile(user_input, errors)
-            if result is not None:
-                return result
+            options = profile_options(user_input, getattr(self, "_asked_department", False), errors)
+            if options is not None and not errors:
+                return self.async_create_entry(
+                    title=name, data={"academy": user_input["academy"]}, options=options
+                )
         values = user_input or {}
+        self._asked_department = local_fields(values.get("academy", ""))[0]
         fields = {vol.Required("name"): str, **profile_fields(names, values)}
         return self.async_show_form(
             step_id="user", errors=errors,

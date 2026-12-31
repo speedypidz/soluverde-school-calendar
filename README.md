@@ -45,7 +45,7 @@ holiday sensor used by Heating Manager.
 Under **Settings → Devices & services → SoluVerde – School Calendar → Configure**
 choose each child’s academy. Public holidays are automatic. For Nancy-Metz,
 submit and select the school’s department. For Moselle and Strasbourg,
-a separate screen asks whether the school closes on Good Friday. Select Yes or No to save the profile.
+confirm whether the school closes on Good Friday and submit again.
 
 The [government public holiday API](https://calendrier.api.gouv.fr/jours-feries/)
 has a separate daily cache per region. Without a cached response, a public

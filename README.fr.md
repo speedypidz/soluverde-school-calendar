@@ -46,7 +46,7 @@ Manager reste indépendant.
 Dans **Settings → Devices & services → SoluVerde – School Calendar → Configure**,
 choisissez l’académie de chaque enfant. Le régime est automatique. Pour Nancy-Metz,
 validez puis choisissez le département de l’école. En Moselle et à Strasbourg,
-un écran dédié demande si l’école ferme le Vendredi saint. Choisissez Oui ou Non pour enregistrer le profil.
+confirmez si l’établissement ferme le Vendredi saint en validant à nouveau.
 
 L’[API gouvernementale](https://calendrier.api.gouv.fr/jours-feries/) dispose
 d’un cache quotidien par territoire. En cas de panne sans cache, les valeurs
