@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 from homeassistant import bootstrap, config_entries, runner
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
 
 
 DOMAIN = "soluverde_school_calendar"
@@ -112,6 +113,12 @@ async def start(folder, offline, attempts):
             "soluverde_school_calendar", context={"source": config_entries.SOURCE_USER}
         )
         assert result["type"] == "form", result
+        for lang, monday in (("en", "Monday"), ("fr", "Lundi")):
+            for category, step in (("config", "user"), ("options", "init")):
+                labels = await async_get_translations(hass, lang, category, [DOMAIN])
+                prefix = f"component.{DOMAIN}.{category}.step.{step}"
+                assert labels[f"{prefix}.data.monday"] == monday
+                assert "08:25-11:35, 13:25-16:35" in labels[f"{prefix}.data_description.academy"]
         setup_fields = set(map(str, result["data_schema"].schema))
         initial = {"name": "Alex", "academy": "Paris",
                    "monday": "08:25-11:35, 13:25-16:35", "wednesday": "08:25-11:35"}

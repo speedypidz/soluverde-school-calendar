@@ -131,6 +131,23 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(profile_location(data, {"region": "alsace_moselle_no_friday"}),
                          {**data, "department": "57", "good_friday": False})
 
+    def test_setup_and_options_guidance(self):
+        for lang in ("en", "fr"):
+            strings = json.loads((PACKAGE / "translations" / f"{lang}.json").read_text(
+                encoding="utf-8"))
+            setup = strings["config"]["step"]["user"]
+            edit = strings["options"]["step"]["init"]
+            self.assertEqual(setup["data_description"]["academy"],
+                             edit["data_description"]["academy"])
+            for step in (setup, edit):
+                self.assertTrue(step["description"].startswith("**"))
+                help_text = step["data_description"]["academy"]
+                for example in ("08:25-11:35, 13:25-16:35", "08:25-11:35", "08:25-16:35"):
+                    self.assertIn(f"`{example}`", help_text)
+                for day in ("monday", "tuesday", "wednesday", "thursday",
+                            "friday", "saturday", "sunday"):
+                    self.assertTrue(step["data"][day][0].isupper())
+
     def test_translations(self):
         def keys(obj):
             if isinstance(obj, dict):
