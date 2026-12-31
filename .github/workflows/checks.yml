@@ -1,0 +1,17 @@
+name: School calendar checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m compileall -q custom_components
+      - run: python3 -m unittest discover -s tests -v
+  smoke:
+    runs-on: ubuntu-latest
+    container: ghcr.io/home-assistant/home-assistant:2026.12.4
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m tests.smoke

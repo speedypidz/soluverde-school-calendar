@@ -1,0 +1,51 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Créer un calendrier scolaire",
+        "description": "Choisissez une académie de métropole en zone A, B ou C.",
+        "data": {
+          "name": "Nom du calendrier",
+          "academy": "Académie"
+        },
+        "data_description": {
+          "name": "Obligatoire. Nom unique du profil, par exemple Alex.",
+          "academy": "Obligatoire. Par exemple Paris. La zone est détectée automatiquement."
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Saisissez un nom.",
+      "duplicate_name": "Ce nom est déjà utilisé.",
+      "no_data": "Aucune année scolaire en cours disponible."
+    },
+    "abort": {
+      "cannot_connect": "Données indisponibles. Vérifiez la connexion et réessayez dans cinq minutes.",
+      "no_data": "Aucune année scolaire en cours disponible."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "school_holidays": {
+        "name": "Vacances scolaires"
+      },
+      "school_holidays_tomorrow": {
+        "name": "Vacances scolaires demain"
+      },
+      "stale": {
+        "name": "Données périmées"
+      }
+    },
+    "sensor": {
+      "academy": {
+        "name": "Académie"
+      },
+      "zone": {
+        "name": "Zone scolaire"
+      },
+      "last_sync": {
+        "name": "Dernière synchronisation réussie"
+      }
+    }
+  }
+}

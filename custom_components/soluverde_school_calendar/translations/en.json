@@ -1,0 +1,51 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Create a school calendar",
+        "description": "Select a mainland academy in zone A, B or C.",
+        "data": {
+          "name": "Calendar name",
+          "academy": "Academy"
+        },
+        "data_description": {
+          "name": "Required. Choose a unique profile name, for example Alex.",
+          "academy": "Required. For example, Paris. The zone is detected automatically."
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Enter a name.",
+      "duplicate_name": "This name is in use.",
+      "no_data": "No current school year is available."
+    },
+    "abort": {
+      "cannot_connect": "No valid data. Check your connection and retry in five minutes.",
+      "no_data": "No current school year is available."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "school_holidays": {
+        "name": "School holidays"
+      },
+      "school_holidays_tomorrow": {
+        "name": "School holidays tomorrow"
+      },
+      "stale": {
+        "name": "Outdated data"
+      }
+    },
+    "sensor": {
+      "academy": {
+        "name": "Academy"
+      },
+      "zone": {
+        "name": "School zone"
+      },
+      "last_sync": {
+        "name": "Last successful sync"
+      }
+    }
+  }
+}
