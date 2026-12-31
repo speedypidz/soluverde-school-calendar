@@ -8,11 +8,18 @@
           "name": "Calendar name",
           "academy": "Academy",
           "department": "School department (département)",
-          "good_friday": "School closed on Good Friday"
+          "good_friday": "School closed on Good Friday",
+          "monday": "Monday",
+          "tuesday": "Tuesday",
+          "wednesday": "Wednesday",
+          "thursday": "Thursday",
+          "friday": "Friday",
+          "saturday": "Saturday",
+          "sunday": "Sunday"
         },
         "data_description": {
           "name": "Required. Choose a unique profile name, for example Alex.",
-          "academy": "School zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.",
+          "academy": "School zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\nParis time, 24-hour format. Full day  `08:25-11:35, 13:25-16:35` · Half day  `08:25-11:35` · Continuous day  `08:25-16:35`. Leave days without classes blank. A blank week leaves all nine timetable sensors unavailable.",
           "department": "Select the school’s department. For Moselle, submit to confirm Good Friday.",
           "good_friday": "Uncheck if the school remains open that day."
         }
@@ -22,7 +29,8 @@
       "empty_name": "Enter a name.",
       "duplicate_name": "This name is in use.",
       "no_data": "No current school year is available.",
-      "missing_department": "Select the school’s department."
+      "missing_department": "Select the school’s department.",
+      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30."
     },
     "abort": {
       "cannot_connect": "No valid data. Check your connection and retry in five minutes.",

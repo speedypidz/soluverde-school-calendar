@@ -69,7 +69,7 @@ alertes avec **OU** pour continuer à surveiller les deux sources.
 1. Copiez le dossier `custom_components/soluverde_school_calendar` au même
    emplacement sous le répertoire de configuration de HA. Redémarrez Home Assistant.
 2. Ouvrez **Settings → Devices & services → Add integration → SoluVerde – School Calendar**.
-3. Saisissez un nom unique et sélectionnez une académie. Répétez pour un autre profil.
+3. Saisissez un nom unique et sélectionnez une académie. Renseignez les horaires facultatifs sur ce même écran. Utilisez **Add service** pour un autre enfant et **Configure** pour modifier un profil.
 4. Vérifiez l’académie, la zone, les six indicateurs du calendrier, les quatre
    indicateurs de diagnostic et les deux boutons. Laissez le chauffage déconnecté pendant les tests.
 

@@ -112,9 +112,17 @@ async def start(folder, offline, attempts):
             "soluverde_school_calendar", context={"source": config_entries.SOURCE_USER}
         )
         assert result["type"] == "form", result
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"name": "Alex", "academy": "Paris"}
+        setup_fields = set(map(str, result["data_schema"].schema))
+        initial = {"name": "Alex", "academy": "Paris",
+                   "monday": "08:25-11:35, 13:25-16:35", "wednesday": "08:25-11:35"}
+        invalid = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**initial, "monday": "11:35-08:25"}
         )
+        assert invalid["errors"] == {"monday": "invalid_period"}, invalid
+        suggested = {str(k): k.description["suggested_value"]
+                     for k in invalid["data_schema"].schema if k.description}
+        assert suggested["wednesday"] == initial["wednesday"]
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], initial)
         assert result["type"] == "create_entry", result
         entry = result["result"]
         assert entry.state == config_entries.ConfigEntryState.LOADED, entry.state
@@ -122,7 +130,9 @@ async def start(folder, offline, attempts):
         assert len(hass.states.async_all("binary_sensor")) >= 7
         assert entry.runtime_data.public.synced
         assert entry.runtime_data.data["stale"] is False
-        assert entry.runtime_data.data["school_today"] is None
+        assert entry.options["monday"] == initial["monday"]
+        assert [len(day) for day in entry.runtime_data.week] == [2, 0, 1, 0, 0, 0, 0]
+        assert isinstance(entry.runtime_data.data["school_today"], bool)
         await check_buttons(hass, entry, attempts, offline)
         coordinator = entry.runtime_data
         with patch.object(coordinator.public, "synced", None):
@@ -131,7 +141,13 @@ async def start(folder, offline, attempts):
             assert data["public_last_sync"] is None
         options = await hass.config_entries.options.async_init(entry.entry_id)
         assert options["type"] == "form", options
+        assert setup_fields == {"name", *map(str, options["data_schema"].schema)}
         configure = hass.config_entries.options.async_configure
+        cleared = await configure(options["flow_id"], {"academy": "Paris"})
+        assert cleared["type"] == "create_entry", cleared
+        await hass.async_block_till_done()
+        assert entry.runtime_data.data["school_today"] is None
+        options = await hass.config_entries.options.async_init(entry.entry_id)
         assert options["step_id"] == "init"
         assert set(map(str, options["data_schema"].schema)) == {
             "academy", "monday", "tuesday", "wednesday", "thursday",

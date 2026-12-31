@@ -2,7 +2,7 @@
 
 ## 1.0.0-beta.3 — Unreleased
 
-- Edit the academy and weekly timetable together. Detect public holidays per profile.
+- Enter the optional weekly timetable directly during setup or edit it later alongside the academy. Detect public holidays per profile.
 - Ask for the department only for Nancy-Metz and confirm Good Friday only for Moselle or Strasbourg.
 - Configure weekly periods per profile. Existing calendars keep their settings.
 - Add five attendance indicators, next school date, next start and end times and a translated reason for days without class.
