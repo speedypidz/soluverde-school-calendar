@@ -19,7 +19,7 @@
         },
         "data_description": {
           "name": "Required. Choose a unique profile name, for example Alex.",
-          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  `08:25-11:35, 13:25-16:35`\n- Half day  `08:25-11:35`\n- Continuous day  `08:25-16:35`\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable.",
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable.",
           "department": "Select the school’s department. For Moselle, submit to confirm Good Friday.",
           "good_friday": "Uncheck if the school remains open that day."
         }
@@ -138,7 +138,7 @@
           "sunday": "Sunday"
         },
         "data_description": {
-          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  `08:25-11:35, 13:25-16:35`\n- Half day  `08:25-11:35`\n- Continuous day  `08:25-16:35`\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable.",
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable.",
           "department": "Select the school’s department. For Moselle, submit to confirm Good Friday.",
           "good_friday": "Uncheck if the school remains open that day."
         },

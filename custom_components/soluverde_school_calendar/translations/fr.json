@@ -19,7 +19,7 @@
         },
         "data_description": {
           "name": "Obligatoire. Nom unique du profil, par exemple Alex.",
-          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  `08:25-11:35, 13:25-16:35`\n- Demi-journée  `08:25-11:35`\n- Journée continue  `08:25-16:35`\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles.",
+          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles.",
           "department": "Choisissez le département de l’école. Pour la Moselle, validez pour confirmer le Vendredi saint.",
           "good_friday": "Décochez si l’établissement reste ouvert ce jour-là."
         }
@@ -138,7 +138,7 @@
           "sunday": "Dimanche"
         },
         "data_description": {
-          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  `08:25-11:35, 13:25-16:35`\n- Demi-journée  `08:25-11:35`\n- Journée continue  `08:25-16:35`\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles.",
+          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles.",
           "department": "Choisissez le département de l’école. Pour la Moselle, validez pour confirmer le Vendredi saint.",
           "good_friday": "Décochez si l’établissement reste ouvert ce jour-là."
         },

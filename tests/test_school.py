@@ -143,7 +143,8 @@ class CalendarTests(unittest.TestCase):
                 self.assertTrue(step["description"].startswith("**"))
                 help_text = step["data_description"]["academy"]
                 for example in ("08:25-11:35, 13:25-16:35", "08:25-11:35", "08:25-16:35"):
-                    self.assertIn(f"`{example}`", help_text)
+                    self.assertTrue(any(line.endswith(" " + example)
+                                        for line in help_text.splitlines()))
                 for day in ("monday", "tuesday", "wednesday", "thursday",
                             "friday", "saturday", "sunday"):
                     self.assertTrue(step["data"][day][0].isupper())
