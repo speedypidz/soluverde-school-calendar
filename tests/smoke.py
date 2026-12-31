@@ -115,6 +115,11 @@ async def start(folder, offline, attempts):
         setup_fields = set(map(str, result["data_schema"].schema))
         initial = {"name": "Alex", "academy": "Paris",
                    "monday": "08:25-11:35, 13:25-16:35", "wednesday": "08:25-11:35"}
+        for day in setup_fields - {"name", "academy"}:
+            selector = result["data_schema"].schema[day]
+            assert selector.config["custom_value"]
+            assert initial["monday"] in selector.config["options"]
+            assert selector("09:10-12:15") == "09:10-12:15"
         invalid = await hass.config_entries.flow.async_configure(
             result["flow_id"], {**initial, "monday": "11:35-08:25"}
         )
@@ -179,6 +184,7 @@ async def start(folder, offline, attempts):
                 previous = {str(k): k.description["suggested_value"]
                             for k in options["data_schema"].schema if k.description}
                 assert previous["friday"] == week["friday"]
+                assert week["friday"] in options["data_schema"].schema["monday"].config["options"]
                 assert previous["department"] == "57"
                 assert previous["good_friday"] is False
         assert "department" not in entry.options

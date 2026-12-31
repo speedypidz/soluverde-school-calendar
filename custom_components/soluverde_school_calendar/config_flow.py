@@ -3,12 +3,21 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
+from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import DOMAIN
 from .timetable import DAYS, parse_day
 from .coordinator import shared
 from .holidays import DEPARTMENTS, local_fields, location_options, profile_location
+
+
+EXAMPLES = (
+    "08:25-11:35, 13:25-16:35",
+    "08:25-11:35",
+    "13:25-16:35",
+    "08:25-16:35",
+)
 
 
 def profile_fields(names, values):
@@ -18,8 +27,19 @@ def profile_fields(names, values):
         fields[vol.Optional("department")] = vol.In(DEPARTMENTS)
     if local:
         fields[vol.Required("good_friday", default=values.get("good_friday", True))] = bool
+    choices = list(EXAMPLES)
     for day in DAYS:
-        fields[vol.Optional(day)] = str
+        value = values.get(day, "").strip()
+        if value and value not in choices:
+            try:
+                parse_day(value)
+            except ValueError:
+                continue
+            choices.append(value)
+    for day in DAYS:
+        fields[vol.Optional(day)] = SelectSelector(
+            SelectSelectorConfig(options=choices, custom_value=True, sort=False)
+        )
     return fields
 
 
