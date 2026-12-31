@@ -19,13 +19,10 @@ Source data comes from the [French Ministry of Education](https://www.data.gouv.
 
 Replace the integration folder, restart HA and keep existing profiles. Each
 profile has 23 entities. Open **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
-Choose days with the same timetable and enter one or two start and end times.
-Leave the first form blank and submit to go straight to the weekly view.
-Only the second form saves changes. Copy the examples there or enter more
-than two periods per day. Enter Paris times in order, for example `08:30-11:30, 13:30-16:30` on Monday
-and `09:00-12:00` on Wednesday. Leave days without classes blank. Use
-non-overlapping periods between 03:00 and 23:59. Clear all days to disable the
-nine timetable entities. Existing profiles start with no timetable.
+Edit the academy and all seven days on one form. Existing schedules are retained.
+Use non-overlapping Paris times between 03:00 and 23:59, for example
+`08:25-11:35, 13:25-16:35`. Leave days without classes blank.
+A blank week leaves the nine timetable entities unavailable.
 
 - School today and tomorrow combine the weekly schedule with school holidays,
   public holidays and bridges. Use an explicit `on` condition in automations.
@@ -46,9 +43,9 @@ the end date and may overlap public holidays. Neither changes the school
 holiday sensor used by Heating Manager.
 
 Under **Settings → Devices & services → SoluVerde – School Calendar → Configure**
-choose the holiday region. Strasbourg defaults to Alsace-Moselle with Good
-Friday. Other academies default to standard metropolitan holidays. For Moselle
-in Nancy-Metz, select Alsace-Moselle manually. Check local Good Friday coverage.
+choose each child’s academy. Public holidays are automatic. For Nancy-Metz,
+submit and select the school’s department. For Moselle and Strasbourg,
+confirm whether the school closes on Good Friday and submit again.
 
 The [government public holiday API](https://calendrier.api.gouv.fr/jours-feries/)
 has a separate daily cache per region. Without a cached response, a public

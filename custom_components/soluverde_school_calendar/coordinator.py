@@ -114,7 +114,7 @@ class CalendarCoordinator(DataUpdateCoordinator):
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=entry,
                          update_interval=timedelta(hours=1))
         self.source = shared(hass)
-        self.academy = entry.data["academy"]
+        self.academy = entry.options.get("academy", entry.data["academy"])
         self.region = entry.options.get("region", default_region(self.academy))
         area = territory(self.region)
         if area not in self.source.public:

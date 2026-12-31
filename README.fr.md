@@ -19,15 +19,10 @@ Les données proviennent du [ministère de l’Éducation nationale](https://www
 
 Remplacez le dossier de l’intégration et redémarrez HA sans supprimer les profils.
 Chaque profil compte 23 entités. Ouvrez **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
-Choisissez les jours qui partagent les mêmes horaires et renseignez une ou deux
-paires d’heures d’entrée et de sortie. Laissez le premier écran vide et validez
-pour passer directement à la semaine. Seule la validation du second écran
-enregistre les changements. Vous pouvez y copier les exemples ou saisir plus
-de deux créneaux par jour. Saisissez les horaires de Paris dans l’ordre, par exemple `08:30-11:30, 13:30-16:30`
-le lundi et `09:00-12:00` le mercredi. Laissez les jours sans cours vides.
-Les créneaux doivent être compris entre 03:00 et 23:59 et ne pas se chevaucher.
-Videz tous les jours pour désactiver les neuf capteurs d’emploi du temps.
-Les profils existants démarrent sans horaires.
+Modifiez l’académie et les sept jours sur le même formulaire. Les horaires existants sont conservés.
+Utilisez l’heure de Paris entre 03:00 et 23:59, sans chevauchement, par exemple
+`08:25-11:35, 13:25-16:35`. Laissez les jours sans cours vides.
+Une semaine vide rend les neuf capteurs horaires indisponibles.
 
 - École aujourd’hui et École demain tiennent compte des horaires, des vacances,
   des jours fériés et des ponts. Testez explicitement l’état `on` dans les automatisations.
@@ -49,10 +44,9 @@ coïncider avec un jour férié. Le capteur de vacances utilisé par Heating
 Manager reste indépendant.
 
 Dans **Settings → Devices & services → SoluVerde – School Calendar → Configure**,
-sélectionnez le régime applicable. Strasbourg utilise par défaut le régime
-Alsace-Moselle avec Vendredi saint. Les autres académies utilisent le régime
-général. En Moselle (académie de Nancy-Metz), choisissez manuellement
-Alsace-Moselle et vérifiez si le Vendredi saint s’applique à votre commune.
+choisissez l’académie de chaque enfant. Le régime est automatique. Pour Nancy-Metz,
+validez puis choisissez le département de l’école. En Moselle et à Strasbourg,
+confirmez si l’établissement ferme le Vendredi saint en validant à nouveau.
 
 L’[API gouvernementale](https://calendrier.api.gouv.fr/jours-feries/) dispose
 d’un cache quotidien par territoire. En cas de panne sans cache, les valeurs

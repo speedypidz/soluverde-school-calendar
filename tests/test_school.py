@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "custom_components" / "soluverde_school_calendar"
 sys.path.insert(0, str(PACKAGE))
 from school_engine import lookup, parse, local_date
+from holidays import location_options, profile_location
 from holidays import bridge_index, default_region, public_index, public_state, territory
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -99,6 +100,36 @@ class CalendarTests(unittest.TestCase):
                 self.assertEqual(heights[0], heights[1])
                 if kind == "icon":
                     self.assertEqual(heights[0], width)
+
+    def test_standard_academy_clears_local_choices(self):
+        self.assertEqual(location_options({"academy": "Dijon", "department": "57",
+                                           "good_friday": True}),
+                         {"academy": "Dijon", "region": "metropole"})
+
+    def test_nancy_metz_departments(self):
+        values = {"academy": "Nancy-Metz"}
+        self.assertIsNone(location_options(values))
+        for code in ("54", "55", "88"):
+            result = location_options({**values, "department": code, "good_friday": True})
+            self.assertEqual(result["region"], "metropole")
+            self.assertEqual(result["department"], code)
+
+    def test_local_holiday_confirmation(self):
+        for values in ({"academy": "Strasbourg"},
+                       {"academy": "Nancy-Metz", "department": "57"}):
+            self.assertIsNone(location_options(values))
+            for friday, region in ((False, "alsace_moselle_no_friday"),
+                                   (True, "alsace_moselle")):
+                new = location_options({**values, "good_friday": friday})
+                self.assertEqual(new["region"], region)
+                self.assertEqual(profile_location({"academy": "Paris"}, new),
+                                 {**values, "good_friday": friday})
+
+    def test_legacy_location(self):
+        data = {"academy": "Nancy-Metz"}
+        self.assertEqual(profile_location(data, {"region": "metropole"}), data)
+        self.assertEqual(profile_location(data, {"region": "alsace_moselle_no_friday"}),
+                         {**data, "department": "57", "good_friday": False})
 
     def test_translations(self):
         def keys(obj):

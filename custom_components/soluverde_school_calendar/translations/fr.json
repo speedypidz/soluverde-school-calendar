@@ -6,11 +6,15 @@
         "description": "Choisissez une académie de métropole en zone A, B ou C.",
         "data": {
           "name": "Nom du calendrier",
-          "academy": "Académie"
+          "academy": "Académie",
+          "department": "Département de l’établissement",
+          "good_friday": "L’établissement est fermé le Vendredi saint"
         },
         "data_description": {
           "name": "Obligatoire. Nom unique du profil, par exemple Alex.",
-          "academy": "Obligatoire. Par exemple Paris. La zone est détectée automatiquement."
+          "academy": "La zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.",
+          "department": "Choisissez le département de l’école. Pour la Moselle, validez pour confirmer le Vendredi saint.",
+          "good_friday": "Décochez si l’établissement reste ouvert ce jour-là."
         }
       }
     },
@@ -111,20 +115,11 @@
   "options": {
     "step": {
       "init": {
-        "title": "Appliquer des horaires à plusieurs jours",
-        "description": "Sélectionnez les jours qui ont les mêmes horaires, puis indiquez les heures de cours en heure de Paris.\n\n**Exemple**  Le lundi et le jeudi, de 08:30 à 11:30 puis de 13:30 à 16:30. Pour une demi-journée, remplissez seulement le premier créneau.\n\nLes horaires saisis remplaceront ceux des jours choisis. Vous pourrez vérifier la semaine avant d’enregistrer. **Pour accéder directement à la semaine, laissez tout vide et validez.**",
+        "title": "Académie et emploi du temps",
         "data": {
-          "days": "Jours concernés",
-          "start": "Entrée en classe",
-          "end": "Sortie de classe",
-          "second_start": "Deuxième entrée (facultatif)",
-          "second_end": "Deuxième sortie (facultatif)"
-        }
-      },
-      "week": {
-        "title": "Vérifier la semaine et les jours fériés",
-        "data": {
-          "region": "Régime territorial",
+          "academy": "Académie",
+          "department": "Département de l’établissement",
+          "good_friday": "L’établissement est fermé le Vendredi saint",
           "monday": "Lundi",
           "tuesday": "Mardi",
           "wednesday": "Mercredi",
@@ -134,36 +129,14 @@
           "sunday": "Dimanche"
         },
         "data_description": {
-          "region": "Obligatoire. Exemple : pour la Moselle, choisissez le régime Alsace-Moselle selon la commune."
-        },
-        "description": "**Exemples à copier**\n\nJournée complète  `08:30-11:30, 13:30-16:30`\n\nMatin seul  `08:30-11:30`\n\nAprès-midi seul  `13:30-16:30`\n\nSéparez les créneaux par une virgule. Videz les jours sans cours. Si toute la semaine est vide, les neuf capteurs d’emploi du temps restent indisponibles. Validez pour enregistrer."
+          "academy": "La zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\nHeure de Paris, format 24 h. Journée complète  `08:25-11:35, 13:25-16:35` · Demi-journée  `08:25-11:35` · Journée continue  `08:25-16:35`. Laissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs horaires restent indisponibles.",
+          "department": "Choisissez le département de l’école. Pour la Moselle, validez pour confirmer le Vendredi saint.",
+          "good_friday": "Décochez si l’établissement reste ouvert ce jour-là."
+        }
       }
     },
     "error": {
-      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30.",
-      "missing_time": "Indiquez les heures d’entrée et de sortie du créneau.",
-      "missing_days": "Choisissez au moins un jour pour ces horaires.",
-      "seconds": "Laissez les secondes à 00."
-    }
-  },
-  "selector": {
-    "region": {
-      "options": {
-        "metropole": "Métropole (régime général)",
-        "alsace_moselle": "Alsace-Moselle avec Vendredi saint",
-        "alsace_moselle_no_friday": "Alsace-Moselle sans Vendredi saint"
-      }
-    },
-    "days": {
-      "options": {
-        "monday": "Lundi",
-        "tuesday": "Mardi",
-        "wednesday": "Mercredi",
-        "thursday": "Jeudi",
-        "friday": "Vendredi",
-        "saturday": "Samedi",
-        "sunday": "Dimanche"
-      }
+      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30."
     }
   },
   "exceptions": {

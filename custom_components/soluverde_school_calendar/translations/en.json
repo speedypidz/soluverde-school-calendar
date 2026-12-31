@@ -6,11 +6,15 @@
         "description": "Select a mainland academy in zone A, B or C.",
         "data": {
           "name": "Calendar name",
-          "academy": "Academy"
+          "academy": "Academy",
+          "department": "School department (département)",
+          "good_friday": "School closed on Good Friday"
         },
         "data_description": {
           "name": "Required. Choose a unique profile name, for example Alex.",
-          "academy": "Required. For example, Paris. The zone is detected automatically."
+          "academy": "School zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.",
+          "department": "Select the school’s department. For Moselle, submit to confirm Good Friday.",
+          "good_friday": "Uncheck if the school remains open that day."
         }
       }
     },
@@ -111,20 +115,11 @@
   "options": {
     "step": {
       "init": {
-        "title": "Apply class times to selected days",
-        "description": "Choose days with the same class times, then enter Paris local times.\n\n**Example**  Monday and Thursday from 08:30 to 11:30 and from 13:30 to 16:30. For a half day, use only the first period.\n\nThese times replace the selected days. Review the week before saving. **To go straight to the weekly view, leave everything blank and submit.**",
+        "title": "Academy and weekly timetable",
         "data": {
-          "days": "Days",
-          "start": "Class start",
-          "end": "Class end",
-          "second_start": "Second start (optional)",
-          "second_end": "Second end (optional)"
-        }
-      },
-      "week": {
-        "title": "Review the week and public holidays",
-        "data": {
-          "region": "Holiday region",
+          "academy": "Academy",
+          "department": "School department (département)",
+          "good_friday": "School closed on Good Friday",
           "monday": "Monday",
           "tuesday": "Tuesday",
           "wednesday": "Wednesday",
@@ -134,36 +129,14 @@
           "sunday": "Sunday"
         },
         "data_description": {
-          "region": "Required. For example, in Moselle choose the Alsace-Moselle option appropriate for the municipality."
-        },
-        "description": "**Examples to copy**\n\nFull day  `08:30-11:30, 13:30-16:30`\n\nMorning only  `08:30-11:30`\n\nAfternoon only  `13:30-16:30`\n\nSeparate periods with a comma. Clear days without classes. A blank week leaves all nine timetable sensors unavailable. Submit to save."
+          "academy": "School zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\nParis time, 24-hour format. Full day  `08:25-11:35, 13:25-16:35` · Half day  `08:25-11:35` · Continuous day  `08:25-16:35`. Leave days without classes blank. A blank week leaves all nine timetable sensors unavailable.",
+          "department": "Select the school’s department. For Moselle, submit to confirm Good Friday.",
+          "good_friday": "Uncheck if the school remains open that day."
+        }
       }
     },
     "error": {
-      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30.",
-      "missing_time": "Enter both a start and an end time.",
-      "missing_days": "Select at least one day for these times.",
-      "seconds": "Leave seconds at 00."
-    }
-  },
-  "selector": {
-    "region": {
-      "options": {
-        "metropole": "Metropolitan France (standard)",
-        "alsace_moselle": "Alsace-Moselle including Good Friday",
-        "alsace_moselle_no_friday": "Alsace-Moselle excluding Good Friday"
-      }
-    },
-    "days": {
-      "options": {
-        "monday": "Monday",
-        "tuesday": "Tuesday",
-        "wednesday": "Wednesday",
-        "thursday": "Thursday",
-        "friday": "Friday",
-        "saturday": "Saturday",
-        "sunday": "Sunday"
-      }
+      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30."
     }
   },
   "exceptions": {

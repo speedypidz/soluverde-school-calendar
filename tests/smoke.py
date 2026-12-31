@@ -132,45 +132,41 @@ async def start(folder, offline, attempts):
         options = await hass.config_entries.options.async_init(entry.entry_id)
         assert options["type"] == "form", options
         configure = hass.config_entries.options.async_configure
-        times = {"start": "08:30:00", "end": "11:30:00"}
-        for values, expected in (
-            (times, {"days": "missing_days"}),
-            ({"days": ["monday"], "start": "08:30:00"}, {"end": "missing_time"}),
-            ({"days": ["monday"], **times, "second_start": "11:00:00",
-              "second_end": "12:00:00"}, {"second_start": "invalid_period"}),
-        ):
-            invalid = await configure(options["flow_id"], values)
-            assert invalid["errors"] == expected, invalid
-        review = await configure(options["flow_id"], {
-            "days": ["monday", "thursday"], **times,
-            "second_start": "13:30:00", "second_end": "16:30:00",
+        assert options["step_id"] == "init"
+        assert set(map(str, options["data_schema"].schema)) == {
+            "academy", "monday", "tuesday", "wednesday", "thursday",
+            "friday", "saturday", "sunday",
+        }
+        invalid = await configure(options["flow_id"], {
+            "academy": "Paris", "monday": "08:00-11:30, 11:00-12:00",
         })
-        assert review["step_id"] == "week" and "monday" not in entry.options
-        suggested = {str(k): k.description["suggested_value"]
-                     for k in review["data_schema"].schema if k.description}
-        assert suggested["monday"] == suggested["thursday"] == "08:30-11:30, 13:30-16:30"
-        assert not suggested["friday"]
-        invalid = await hass.config_entries.options.async_configure(
-            options["flow_id"], {"region": "metropole", "monday": "13:00-11:00"}
-        )
         assert invalid["errors"] == {"monday": "invalid_period"}, invalid
-        for region in ("alsace_moselle", "metropole"):
-            result = await hass.config_entries.options.async_configure(
-                options["flow_id"], {"region": region, "monday": "08:30-11:30, 13:30-16:30",
-                                     "friday": "09:00-12:00"}
-            )
+        week = {"monday": "08:30-11:30, 13:30-16:30", "friday": "09:00-12:00"}
+        for academy, region in (("Nancy-Metz", "alsace_moselle_no_friday"),
+                                ("Paris", "metropole")):
+            values = {"academy": academy, **week}
+            if academy == "Nancy-Metz":
+                for field, value in (("department", "57"), ("good_friday", False)):
+                    form = await configure(options["flow_id"], values.copy())
+                    assert form["step_id"] == "init"
+                    assert field in form["data_schema"].schema
+                    assert entry.runtime_data.academy == "Paris"
+                    values[field] = value
+            result = await configure(options["flow_id"], values)
             assert result["type"] == "create_entry", result
             await hass.async_block_till_done()
+            assert entry.runtime_data.academy == academy
             assert entry.runtime_data.region == region
             assert entry.runtime_data.public.synced, region
-            if region == "alsace_moselle":
+            if academy == "Nancy-Metz":
                 options = await hass.config_entries.options.async_init(entry.entry_id)
-                review = await configure(options["flow_id"], {})
-                assert review["step_id"] == "week"
                 previous = {str(k): k.description["suggested_value"]
-                            for k in review["data_schema"].schema if k.description}
-                assert previous["friday"] == "09:00-12:00"
-        print("Guided time selectors, validation and weekly review verified", flush=True)
+                            for k in options["data_schema"].schema if k.description}
+                assert previous["friday"] == week["friday"]
+                assert previous["department"] == "57"
+                assert previous["good_friday"] is False
+        assert "department" not in entry.options
+        print("Weekly timetable and local holiday options verified", flush=True)
         check_icons(hass, entry)
         coordinator = entry.runtime_data
         assert len(coordinator.week[0]) == 2 and not coordinator.week[2]
