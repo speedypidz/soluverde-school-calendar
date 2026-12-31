@@ -8,7 +8,7 @@ import sys
 from unittest.mock import patch
 
 import aiohttp
-import voluptuous as vol
+from probatio.error import MultipleInvalid
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -203,8 +203,8 @@ async def start(folder, offline, attempts):
         assert set(map(str, local["data_schema"].schema)) == {"good_friday"}
         try:
             local["data_schema"]({})
-        except vol.Invalid:
-            pass
+        except MultipleInvalid as exc:
+            assert "good_friday" in str(exc)
         else:
             raise AssertionError("Good Friday must be explicitly selected")
         assert len(hass.config_entries.async_entries(DOMAIN)) == 1
