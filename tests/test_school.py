@@ -10,7 +10,8 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "custom_components" / "soluverde_school_calendar"
 sys.path.insert(0, str(PACKAGE))
-from school_engine import lookup, parse
+from school_engine import lookup, parse, local_date
+from holidays import bridge_index, default_region, public_index, public_state, territory
 
 PARIS = ZoneInfo("Europe/Paris")
 
@@ -84,6 +85,21 @@ class CalendarTests(unittest.TestCase):
             self.assertEqual(lookup(index, "Paris", date(2026, 12, 31)), (zone, True))
             self.assertEqual(lookup(index, "Unknown", date(2026, 12, 31)), (None, None))
 
+    def test_brand_variants(self):
+        for kind in ("icon", "logo"):
+            for suffix, width in (("", 256), ("@2x", 512)):
+                heights = []
+                for theme in ("", "dark_"):
+                    path = PACKAGE / "brand" / f"{theme}{kind}{suffix}.png"
+                    header = path.read_bytes()[:26]
+                    self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
+                    self.assertEqual(int.from_bytes(header[16:20], "big"), width)
+                    self.assertEqual(header[25], 6)  # RGBA
+                    heights.append(int.from_bytes(header[20:24], "big"))
+                self.assertEqual(heights[0], heights[1])
+                if kind == "icon":
+                    self.assertEqual(heights[0], width)
+
     def test_translations(self):
         def keys(obj):
             if isinstance(obj, dict):
@@ -94,4 +110,53 @@ class CalendarTests(unittest.TestCase):
             encoding="utf-8")) for lang in ("en", "fr")]
         self.assertEqual(keys(en), keys(fr))
         self.assertEqual(set(en["entity"]["binary_sensor"]),
-                         {"school_holidays", "school_holidays_tomorrow", "stale"})
+                         {"school_holidays", "school_holidays_tomorrow", "stale", "public_stale",
+                          "school_bridge", "school_bridge_tomorrow",
+                          "public_holiday", "public_holiday_tomorrow"})
+
+        icons = json.loads((PACKAGE / "icons.json").read_text())["entity"]
+        for platform, entities in icons.items():
+            self.assertEqual(set(entities), set(en["entity"][platform]))
+
+    def test_punctual_bridge(self):
+        row = dict(self.rows[0], description="Pont de l'Ascension",
+                   start_date="2027-05-06T22:00Z", end_date="2027-05-06T22:00Z")
+        self.assertEqual(bridge_index([row], PARIS, local_date), {("Paris", date(2027, 5, 7))})
+
+    def test_interval_and_staff(self):
+        row = dict(self.rows[0], description="Pont de l'Ascension",
+                   start_date="2026-05-13T22:00Z", end_date="2026-05-17T22:00Z")
+        rows = [row, dict(row, location="Other", population="Enseignants")]
+        self.assertEqual(bridge_index(rows, PARIS, local_date),
+                         {("Paris", date(2026, 5, d)) for d in range(14, 18)})
+
+
+class HolidayTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = {"2027-" + md: "Holiday" for md in (
+            "01-01", "03-29", "05-01", "05-06", "05-08", "05-17", "07-14",
+            "08-15", "11-01", "11-11", "12-25"
+        )}
+
+    def test_national(self):
+        index = public_index(self.rows, "metropole", 2027)
+        self.assertTrue(public_state(index, "metropole", date(2027, 1, 1)))
+        self.assertFalse(public_state(index, "metropole", date(2027, 5, 7)))
+        self.assertIsNone(public_state(index, "metropole", date(2028, 1, 1)))
+
+    def test_local(self):
+        self.rows.update({"2027-03-26": "Vendredi saint", "2027-12-26": "Saint-Étienne"})
+        index = public_index(self.rows, "alsace-moselle", 2027)
+        self.assertTrue(public_state(index, "alsace_moselle", date(2027, 3, 26)))
+        self.assertFalse(public_state(index, "alsace_moselle_no_friday", date(2027, 3, 26)))
+        self.assertTrue(public_state(index, "alsace_moselle_no_friday", date(2027, 12, 26)))
+
+    def test_incomplete(self):
+        del self.rows["2027-05-06"]
+        with self.assertRaises(ValueError):
+            public_index(self.rows, "metropole", 2027)
+
+    def test_regions(self):
+        self.assertEqual(default_region("Strasbourg"), "alsace_moselle")
+        self.assertEqual(default_region("Nancy-Metz"), "metropole")
+        self.assertEqual(territory("alsace_moselle_no_friday"), "alsace-moselle")

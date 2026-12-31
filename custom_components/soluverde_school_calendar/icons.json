@@ -1,0 +1,76 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "school_holidays": {
+        "default": "mdi:school",
+        "state": {
+          "on": "mdi:beach"
+        }
+      },
+      "school_holidays_tomorrow": {
+        "default": "mdi:calendar-arrow-right",
+        "state": {
+          "on": "mdi:beach"
+        }
+      },
+      "public_holiday": {
+        "default": "mdi:calendar-blank",
+        "state": {
+          "on": "mdi:calendar-star"
+        }
+      },
+      "public_holiday_tomorrow": {
+        "default": "mdi:calendar-arrow-right",
+        "state": {
+          "on": "mdi:calendar-star"
+        }
+      },
+      "school_bridge": {
+        "default": "mdi:calendar-blank",
+        "state": {
+          "on": "mdi:bridge"
+        }
+      },
+      "school_bridge_tomorrow": {
+        "default": "mdi:calendar-arrow-right",
+        "state": {
+          "on": "mdi:bridge"
+        }
+      },
+      "stale": {
+        "default": "mdi:cloud-check",
+        "state": {
+          "on": "mdi:cloud-alert"
+        }
+      },
+      "public_stale": {
+        "default": "mdi:cloud-check",
+        "state": {
+          "on": "mdi:cloud-alert"
+        }
+      }
+    },
+    "sensor": {
+      "academy": {
+        "default": "mdi:school"
+      },
+      "zone": {
+        "default": "mdi:map-marker-radius"
+      },
+      "last_sync": {
+        "default": "mdi:cloud-sync"
+      },
+      "public_last_sync": {
+        "default": "mdi:cloud-sync"
+      }
+    },
+    "button": {
+      "refresh_school": {
+        "default": "mdi:refresh"
+      },
+      "refresh_public": {
+        "default": "mdi:refresh"
+      }
+    }
+  }
+}

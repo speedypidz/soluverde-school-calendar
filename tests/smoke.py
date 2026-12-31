@@ -13,9 +13,60 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from homeassistant import bootstrap, config_entries, runner
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 
 
 DOMAIN = "soluverde_school_calendar"
+
+
+def check_icons(hass, entry):
+    """Check icons sent to the frontend, independent of the current date."""
+    registry = er.async_get(hass)
+    coordinator = entry.runtime_data
+    snapshot = coordinator.data
+    specs = coordinator.entity_icons
+    assert len(specs) == 14, specs
+    for value in (False, True):
+        overrides = {key: value for key, spec in specs.items() if "state" in spec}
+        assert len(overrides) == 8
+        coordinator.async_set_updated_data({**snapshot, **overrides})
+        for key, spec in specs.items():
+            domain = "binary_sensor" if key in overrides else "sensor"
+            if key.startswith("refresh_"):
+                domain = "button"
+            entity_id = registry.async_get_entity_id(domain, DOMAIN, f"{entry.entry_id}_{key}")
+            state = hass.states.get(entity_id)
+            expected = spec["state"]["on"] if key in overrides and value else spec["default"]
+            assert state.attributes.get("icon") == expected, (key, state, expected)
+    coordinator.async_set_updated_data(snapshot)
+    print("All 14 entity icons verified for both states", flush=True)
+
+
+async def check_buttons(hass, entry, attempts, offline):
+    """Press each button through HA and verify source isolation."""
+    coordinator = entry.runtime_data
+    for key, host, stamp, other in (
+        ("refresh_school", "data.education.gouv.fr", "last_sync", "public_last_sync"),
+        ("refresh_public", "calendrier.api.gouv.fr", "public_last_sync", "last_sync"),
+    ):
+        before = coordinator.data.copy()
+        count = len(attempts)
+        entity_id = er.async_get(hass).async_get_entity_id(
+            "button", DOMAIN, f"{entry.entry_id}_{key}"
+        )
+        try:
+            await hass.services.async_call(
+                "button", "press", {"entity_id": entity_id}, blocking=True
+            )
+        except HomeAssistantError as exc:
+            assert offline and exc.translation_key == "refresh_failed", exc
+            assert coordinator.data == before
+        else:
+            assert not offline and coordinator.data[stamp] > before[stamp]
+        assert coordinator.data[other] == before[other]
+        assert len(attempts) == count + 1 and host in str(attempts[-1])
+    print(f"Independent refresh buttons verified, offline={offline}", flush=True)
 
 
 async def check(folder, offline):
@@ -23,9 +74,10 @@ async def check(folder, offline):
     original = aiohttp.ClientSession.get
 
     def request(session, url, **kwargs):
-        if offline and "data.education.gouv.fr" in str(url):
+        if any(host in str(url) for host in ("data.education.gouv.fr", "calendrier.api.gouv.fr")):
             attempts.append(url)
-            raise aiohttp.ClientConnectionError("Simulated ministry outage")
+            if offline:
+                raise aiohttp.ClientConnectionError("Simulated ministry outage")
         return original(session, url, **kwargs)
 
     with patch.object(aiohttp.ClientSession, "get", request):
@@ -45,10 +97,13 @@ async def start(folder, offline, attempts):
             entry = entries[0]
             assert entry.state == config_entries.ConfigEntryState.LOADED, entry.state
             data = entry.runtime_data.data
-            assert attempts and data["stale"] and data["zone"] == "Zone C", data
+            assert len(attempts) == 2 and data["stale"] and data["zone"] == "Zone C", data
             assert all(isinstance(data[key], bool) for key in (
-                "school_holidays", "school_holidays_tomorrow"
+                "school_holidays", "school_holidays_tomorrow", "school_bridge",
+                "school_bridge_tomorrow", "public_holiday", "public_holiday_tomorrow"
             ))
+            assert data["public_stale"] is False
+            await check_buttons(hass, entry, attempts, offline)
             print("Offline restart with stale cache succeeded", flush=True)
             return
         print("Opening the school calendar setup form", flush=True)
@@ -63,7 +118,28 @@ async def start(folder, offline, attempts):
         entry = result["result"]
         assert entry.state == config_entries.ConfigEntryState.LOADED, entry.state
         assert entry.runtime_data.data["zone"] == "Zone C"
-        assert len(hass.states.async_all("binary_sensor")) >= 3
+        assert len(hass.states.async_all("binary_sensor")) >= 7
+        assert entry.runtime_data.public.synced
+        assert entry.runtime_data.data["stale"] is False
+        check_icons(hass, entry)
+        await check_buttons(hass, entry, attempts, offline)
+        coordinator = entry.runtime_data
+        with patch.object(coordinator.public, "synced", None):
+            data = coordinator.snapshot()
+            assert data["public_stale"] and not data["stale"]
+            assert data["public_last_sync"] is None
+        options = await hass.config_entries.options.async_init(entry.entry_id)
+        assert options["type"] == "form", options
+        for region in ("alsace_moselle", "metropole"):
+            result = await hass.config_entries.options.async_configure(
+                options["flow_id"], {"region": region}
+            )
+            assert result["type"] == "create_entry", result
+            await hass.async_block_till_done()
+            assert entry.runtime_data.region == region
+            assert entry.runtime_data.public.synced, region
+            if region == "alsace_moselle":
+                options = await hass.config_entries.options.async_init(entry.entry_id)
         assert len(hass.states.async_all("sensor")) >= 3
         assert await hass.config_entries.async_unload(entry.entry_id)
         print("Calendar setup and unload succeeded", flush=True)
@@ -80,10 +156,11 @@ def run():
         )
         command = [sys.executable, "-m", "tests.smoke", folder]
         subprocess.run(command + ["online"], check=True, timeout=90)
-        cache = root / ".storage" / (DOMAIN + ".calendar")
-        snapshot = json.loads(cache.read_text())
-        snapshot["data"]["synced"] = (datetime.now(UTC) - timedelta(days=4)).isoformat()
-        cache.write_text(json.dumps(snapshot))
+        for suffix in (".calendar", ".public.metropole"):
+            cache = root / ".storage" / (DOMAIN + suffix)
+            snapshot = json.loads(cache.read_text())
+            snapshot["data"]["synced"] = (datetime.now(UTC) - timedelta(days=4 if suffix == ".calendar" else 2)).isoformat()
+            cache.write_text(json.dumps(snapshot))
         subprocess.run(command + ["offline"], check=True, timeout=90)
 
 

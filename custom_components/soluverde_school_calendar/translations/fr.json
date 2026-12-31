@@ -33,7 +33,22 @@
         "name": "Vacances scolaires demain"
       },
       "stale": {
-        "name": "Données périmées"
+        "name": "Données scolaires périmées"
+      },
+      "public_holiday": {
+        "name": "Jour férié"
+      },
+      "public_holiday_tomorrow": {
+        "name": "Jour férié demain"
+      },
+      "school_bridge": {
+        "name": "Pont scolaire"
+      },
+      "school_bridge_tomorrow": {
+        "name": "Pont scolaire demain"
+      },
+      "public_stale": {
+        "name": "Données des jours fériés périmées"
       }
     },
     "sensor": {
@@ -44,8 +59,46 @@
         "name": "Zone scolaire"
       },
       "last_sync": {
-        "name": "Dernière synchronisation réussie"
+        "name": "Dernière synchronisation scolaire"
+      },
+      "public_last_sync": {
+        "name": "Dernière synchronisation des jours fériés"
       }
+    },
+    "button": {
+      "refresh_school": {
+        "name": "Actualiser le calendrier scolaire"
+      },
+      "refresh_public": {
+        "name": "Actualiser les jours fériés"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Jours fériés",
+        "data": {
+          "region": "Régime territorial"
+        },
+        "data_description": {
+          "region": "Obligatoire. Exemple : pour la Moselle, choisissez le régime Alsace-Moselle selon la commune."
+        }
+      }
+    }
+  },
+  "selector": {
+    "region": {
+      "options": {
+        "metropole": "Métropole (régime général)",
+        "alsace_moselle": "Alsace-Moselle avec Vendredi saint",
+        "alsace_moselle_no_friday": "Alsace-Moselle sans Vendredi saint"
+      }
+    }
+  },
+  "exceptions": {
+    "refresh_failed": {
+      "message": "Échec de l’actualisation. Les données précédentes restent disponibles si elles sont en cache."
     }
   }
 }

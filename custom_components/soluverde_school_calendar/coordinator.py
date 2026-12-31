@@ -13,7 +13,9 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, URL
-from .school_engine import lookup, parse
+from .school_engine import local_date, lookup, parse
+from .holidays import bridge_index, default_region, public_state, territory
+from .public_data import PublicData
 
 _LOGGER = logging.getLogger(__name__)
 PARIS = ZoneInfo("Europe/Paris")
@@ -27,6 +29,9 @@ class SchoolData:
         self.store = Store(hass, 1, DOMAIN + ".calendar")
         self.lock = asyncio.Lock()
         self.index = {}
+        self.bridges = set()
+        self.public = {}
+        self.profiles = set()
         self.synced = None
         self.next_try = None
         self.loaded = False
@@ -38,8 +43,11 @@ class SchoolData:
         today = self.today()
         return sorted({name for name, _ in index if lookup(index, name, today)[0]})
 
-    async def refresh(self):
+    async def refresh(self, *, force=False):
+        previous = self.synced
         async with self.lock:
+            if force and previous != self.synced:
+                return True
             if not self.loaded:
                 cached = await self.store.async_load()
                 if cached:
@@ -50,15 +58,17 @@ class SchoolData:
                         self.index = await self.hass.async_add_executor_job(
                             parse, cached["rows"], PARIS
                         )
+                        self.bridges = bridge_index(cached["rows"], PARIS, local_date)
                         self.synced = stamp
                     except (KeyError, ValueError, TypeError, AttributeError):
+                        self.index = {}
                         _LOGGER.warning("Ignoring invalid school calendar cache")
                 self.loaded = True
 
             now = dt_util.utcnow()
-            if self.synced and now - self.synced < timedelta(days=1):
+            if not force and self.synced and now - self.synced < timedelta(days=1):
                 return
-            if self.next_try and now < self.next_try:
+            if not force and self.next_try and now < self.next_try:
                 if self.index:
                     return
                 raise UpdateFailed("Waiting to retry the ministry API")
@@ -76,6 +86,7 @@ class SchoolData:
                 if any(key not in index and value[1][-1][1] > today
                        for key, value in self.index.items()):
                     raise ValueError("Calendar coverage regressed")
+                bridges = bridge_index(rows, PARIS, local_date)
                 await self.store.async_save({"rows": rows, "synced": now.isoformat()})
             except (ClientError, TimeoutError, ValueError, KeyError, TypeError,
                     AttributeError, OSError) as exc:
@@ -83,8 +94,10 @@ class SchoolData:
                 if not self.index:
                     raise UpdateFailed("Cannot load school calendar") from exc
                 _LOGGER.warning("Using cached school calendar after refresh error: %s", exc)
-                return
+                return False
+            self.bridges = bridges
             self.index, self.synced, self.next_try = index, now, None
+            return True
 
 
 def shared(hass):
@@ -101,21 +114,47 @@ class CalendarCoordinator(DataUpdateCoordinator):
                          update_interval=timedelta(hours=1))
         self.source = shared(hass)
         self.academy = entry.data["academy"]
+        self.region = entry.options.get("region", default_region(self.academy))
+        area = territory(self.region)
+        if area not in self.source.public:
+            self.source.public[area] = PublicData(hass, area)
+        self.public = self.source.public[area]
         self.cancel_midnight = None
 
     def snapshot(self):
         today = self.source.today()
+        cutoff = dt_util.utcnow() - timedelta(hours=72)
         zone, current = lookup(self.source.index, self.academy, today)
         _, tomorrow = lookup(self.source.index, self.academy, today + timedelta(days=1))
-        return {"academy": self.academy, "zone": zone, "school_holidays": current,
+        next_day = today + timedelta(days=1)
+        return {"public_holiday": public_state(self.public.index, self.region, today),
+                "public_holiday_tomorrow": public_state(self.public.index, self.region, next_day),
+                "school_bridge": None if current is None else (self.academy, today) in self.source.bridges,
+                "school_bridge_tomorrow": None if tomorrow is None else (self.academy, next_day) in self.source.bridges,
+                "academy": self.academy, "zone": zone, "school_holidays": current,
                 "school_holidays_tomorrow": tomorrow, "last_sync": self.source.synced,
-                "stale": dt_util.utcnow() - self.source.synced >= timedelta(hours=72)}
+                "public_last_sync": self.public.synced,
+                "stale": self.source.synced is None or self.source.synced <= cutoff,
+                "public_stale": self.public.synced is None or self.public.synced <= cutoff}
+
+    async def async_force_refresh(self, *, public):
+        """Refresh one source and propagate its snapshot to all affected profiles."""
+        if public:
+            success = await self.public.refresh(self.source.today(), force=True)
+        else:
+            success = await self.source.refresh(force=True)
+        for profile in tuple(self.source.profiles):
+            if not public or profile.public is self.public:
+                profile.async_set_updated_data(profile.snapshot())
+        return success
 
     async def _async_update_data(self):
         await self.source.refresh()
+        await self.public.refresh(self.source.today())
         return self.snapshot()
 
     def schedule(self):
+        self.source.profiles.add(self)
         tomorrow = self.source.today() + timedelta(days=1)
         self.cancel_midnight = async_track_point_in_time(
             self.hass, self.midnight, datetime.combine(tomorrow, time.min, PARIS)
@@ -126,5 +165,6 @@ class CalendarCoordinator(DataUpdateCoordinator):
         self.schedule()
 
     def stop(self):
+        self.source.profiles.discard(self)
         if self.cancel_midnight:
             self.cancel_midnight()
