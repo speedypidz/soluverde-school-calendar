@@ -7,8 +7,6 @@
         "data": {
           "name": "Nom du calendrier",
           "academy": "Académie",
-          "department": "Département de l’établissement",
-          "good_friday": "L’établissement est fermé le Vendredi saint",
           "monday": "Lundi",
           "tuesday": "Mardi",
           "wednesday": "Mercredi",
@@ -19,9 +17,21 @@
         },
         "data_description": {
           "name": "Obligatoire. Nom unique du profil, par exemple Alex.",
-          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles.",
-          "department": "Choisissez le département de l’école. Pour la Moselle, validez pour confirmer le Vendredi saint.",
-          "good_friday": "Décochez si l’établissement reste ouvert ce jour-là."
+          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles."
+        }
+      },
+      "department": {
+        "title": "Académie de Nancy-Metz",
+        "description": "Sélectionnez le département de l’établissement. En Moselle, une question sur le Vendredi saint suivra.",
+        "data": {
+          "department": "Département de l’établissement"
+        }
+      },
+      "good_friday": {
+        "title": "Vendredi saint en Alsace-Moselle",
+        "description": "Choisissez le régime de l’établissement. Les horaires saisis sont conservés.",
+        "data": {
+          "good_friday": "L’établissement est-il fermé le Vendredi saint ?"
         }
       }
     },
@@ -29,7 +39,6 @@
       "empty_name": "Saisissez un nom.",
       "duplicate_name": "Ce nom est déjà utilisé.",
       "no_data": "Aucune année scolaire en cours disponible.",
-      "missing_department": "Choisissez le département de l’école.",
       "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30."
     },
     "abort": {
@@ -127,8 +136,6 @@
         "title": "Académie et emploi du temps",
         "data": {
           "academy": "Académie",
-          "department": "Département de l’établissement",
-          "good_friday": "L’établissement est fermé le Vendredi saint",
           "monday": "Lundi",
           "tuesday": "Mardi",
           "wednesday": "Mercredi",
@@ -138,21 +145,40 @@
           "sunday": "Dimanche"
         },
         "data_description": {
-          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles.",
-          "department": "Choisissez le département de l’école. Pour la Moselle, validez pour confirmer le Vendredi saint.",
-          "good_friday": "Décochez si l’établissement reste ouvert ce jour-là."
+          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles."
         },
         "description": "**Académie de l’établissement**"
+      },
+      "department": {
+        "title": "Académie de Nancy-Metz",
+        "description": "Sélectionnez le département de l’établissement. En Moselle, une question sur le Vendredi saint suivra.",
+        "data": {
+          "department": "Département de l’établissement"
+        }
+      },
+      "good_friday": {
+        "title": "Vendredi saint en Alsace-Moselle",
+        "description": "Choisissez le régime de l’établissement. Les horaires saisis sont conservés.",
+        "data": {
+          "good_friday": "L’établissement est-il fermé le Vendredi saint ?"
+        }
       }
     },
     "error": {
-      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30.",
-      "missing_department": "Choisissez le département de l’école."
+      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30."
     }
   },
   "exceptions": {
     "refresh_failed": {
       "message": "Échec de l’actualisation. Les données précédentes restent disponibles si elles sont en cache."
+    }
+  },
+  "selector": {
+    "good_friday": {
+      "options": {
+        "closed": "Oui, l’établissement est fermé",
+        "open": "Non, l’établissement est ouvert"
+      }
     }
   }
 }

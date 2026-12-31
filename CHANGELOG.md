@@ -2,6 +2,7 @@
 
 ## 1.0.0-beta.3 — Unreleased
 
+- Ask whether the school closes on Good Friday in a separate step, without a default for new profiles.
 - Show titled guidance and three timetable examples in both setup and options, in English and French.
 - Pick daily presets or enter custom hours without copying text from the description.
 - Enter the optional weekly timetable directly during setup or edit it later alongside the academy. Detect public holidays per profile.
