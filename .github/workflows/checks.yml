@@ -10,6 +10,7 @@ jobs:
       - run: python3 -m compileall -q custom_components
       - run: python3 -m unittest discover -s tests -v
   smoke:
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     container: ghcr.io/home-assistant/home-assistant:2026.12.4
     steps:
