@@ -31,6 +31,7 @@ class SchoolData:
         self.index = {}
         self.bridges = set()
         self.public = {}
+        self.profiles = set()
         self.synced = None
         self.next_try = None
         self.loaded = False
@@ -42,8 +43,11 @@ class SchoolData:
         today = self.today()
         return sorted({name for name, _ in index if lookup(index, name, today)[0]})
 
-    async def refresh(self):
+    async def refresh(self, *, force=False):
+        previous = self.synced
         async with self.lock:
+            if force and previous != self.synced:
+                return True
             if not self.loaded:
                 cached = await self.store.async_load()
                 if cached:
@@ -62,9 +66,9 @@ class SchoolData:
                 self.loaded = True
 
             now = dt_util.utcnow()
-            if self.synced and now - self.synced < timedelta(days=1):
+            if not force and self.synced and now - self.synced < timedelta(days=1):
                 return
-            if self.next_try and now < self.next_try:
+            if not force and self.next_try and now < self.next_try:
                 if self.index:
                     return
                 raise UpdateFailed("Waiting to retry the ministry API")
@@ -90,9 +94,10 @@ class SchoolData:
                 if not self.index:
                     raise UpdateFailed("Cannot load school calendar") from exc
                 _LOGGER.warning("Using cached school calendar after refresh error: %s", exc)
-                return
+                return False
             self.bridges = bridges
             self.index, self.synced, self.next_try = index, now, None
+            return True
 
 
 def shared(hass):
@@ -118,6 +123,7 @@ class CalendarCoordinator(DataUpdateCoordinator):
 
     def snapshot(self):
         today = self.source.today()
+        cutoff = dt_util.utcnow() - timedelta(hours=72)
         zone, current = lookup(self.source.index, self.academy, today)
         _, tomorrow = lookup(self.source.index, self.academy, today + timedelta(days=1))
         next_day = today + timedelta(days=1)
@@ -127,8 +133,20 @@ class CalendarCoordinator(DataUpdateCoordinator):
                 "school_bridge_tomorrow": None if tomorrow is None else (self.academy, next_day) in self.source.bridges,
                 "academy": self.academy, "zone": zone, "school_holidays": current,
                 "school_holidays_tomorrow": tomorrow, "last_sync": self.source.synced,
-                "stale": self.public.synced is None or dt_util.utcnow() - min(
-                    self.source.synced, self.public.synced) >= timedelta(hours=72)}
+                "public_last_sync": self.public.synced,
+                "stale": self.source.synced is None or self.source.synced <= cutoff,
+                "public_stale": self.public.synced is None or self.public.synced <= cutoff}
+
+    async def async_force_refresh(self, *, public):
+        """Refresh one source and propagate its snapshot to all affected profiles."""
+        if public:
+            success = await self.public.refresh(self.source.today(), force=True)
+        else:
+            success = await self.source.refresh(force=True)
+        for profile in tuple(self.source.profiles):
+            if not public or profile.public is self.public:
+                profile.async_set_updated_data(profile.snapshot())
+        return success
 
     async def _async_update_data(self):
         await self.source.refresh()
@@ -136,6 +154,7 @@ class CalendarCoordinator(DataUpdateCoordinator):
         return self.snapshot()
 
     def schedule(self):
+        self.source.profiles.add(self)
         tomorrow = self.source.today() + timedelta(days=1)
         self.cancel_midnight = async_track_point_in_time(
             self.hass, self.midnight, datetime.combine(tomorrow, time.min, PARIS)
@@ -146,5 +165,6 @@ class CalendarCoordinator(DataUpdateCoordinator):
         self.schedule()
 
     def stop(self):
+        self.source.profiles.discard(self)
         if self.cancel_midnight:
             self.cancel_midnight()

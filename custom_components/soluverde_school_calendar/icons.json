@@ -42,6 +42,12 @@
         "state": {
           "on": "mdi:cloud-alert"
         }
+      },
+      "public_stale": {
+        "default": "mdi:cloud-check",
+        "state": {
+          "on": "mdi:cloud-alert"
+        }
       }
     },
     "sensor": {
@@ -53,6 +59,17 @@
       },
       "last_sync": {
         "default": "mdi:cloud-sync"
+      },
+      "public_last_sync": {
+        "default": "mdi:cloud-sync"
+      }
+    },
+    "button": {
+      "refresh_school": {
+        "default": "mdi:refresh"
+      },
+      "refresh_public": {
+        "default": "mdi:refresh"
       }
     }
   }

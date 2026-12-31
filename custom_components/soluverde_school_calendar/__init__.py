@@ -7,7 +7,7 @@ from .const import DOMAIN
 
 from .coordinator import CalendarCoordinator
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.BUTTON]
 
 
 async def async_setup_entry(hass, entry):

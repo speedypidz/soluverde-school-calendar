@@ -18,7 +18,7 @@ Les données proviennent du [ministère de l’Éducation nationale](https://www
 ## Mise à jour depuis la bêta 1
 
 Remplacez uniquement le dossier de l’intégration, puis redémarrez HA sans
-supprimer les profils. Chaque profil compte désormais dix entités. Quatre
+supprimer les profils. Chaque profil compte désormais 14 entités. Quatre
 nouveaux capteurs indiquent les jours fériés et ponts scolaires officiels
 pour aujourd’hui et demain. Un pont dont les deux dates sont identiques dure
 un jour. Les intervalles plus longs excluent la date de fin et peuvent
@@ -32,9 +32,20 @@ général. En Moselle (académie de Nancy-Metz), choisissez manuellement
 Alsace-Moselle et vérifiez si le Vendredi saint s’applique à votre commune.
 
 L’[API gouvernementale](https://calendrier.api.gouv.fr/jours-feries/) dispose
-d’un cache quotidien par territoire. En cas de panne sans cache, seuls les
-deux capteurs de jours fériés deviennent indisponibles. L’alerte de péremption
-couvre les deux sources. L’horodatage concerne uniquement les données scolaires.
+d’un cache quotidien par territoire. En cas de panne sans cache, les valeurs
+des jours fériés et leur date de synchronisation sont indisponibles.
+
+## Diagnostic
+
+Chaque source possède une date de dernière synchronisation réussie, une alerte
+après 72 heures sans succès (immédiate si la source ne s’est jamais synchronisée)
+et un bouton d’actualisation. Le bouton interroge uniquement la source choisie
+sans attendre les 24 heures. Tous les profils qui la partagent sont mis à jour.
+En cas d’échec, la date et les données précédentes sont conservées.
+
+L’ancien capteur « Données périmées » surveille désormais le calendrier scolaire
+seul. Si vous utilisiez une version précédente de la bêta 2, combinez les deux
+alertes avec **OU** pour continuer à surveiller les deux sources.
 
 ## Installation manuelle
 
@@ -42,8 +53,8 @@ couvre les deux sources. L’horodatage concerne uniquement les données scolair
    emplacement sous le répertoire de configuration de HA. Redémarrez Home Assistant.
 2. Ouvrez **Settings → Devices & services → Add integration → SoluVerde – School Calendar**.
 3. Saisissez un nom unique et sélectionnez une académie. Répétez pour un autre profil.
-4. Vérifiez l’académie, la zone, les six indicateurs du calendrier, la dernière
-   synchronisation et l’alerte de péremption. Laissez le chauffage déconnecté pendant les tests.
+4. Vérifiez l’académie, la zone, les six indicateurs du calendrier, les quatre
+   indicateurs de diagnostic et les deux boutons. Laissez le chauffage déconnecté pendant les tests.
 
 La première installation requiert Internet. Les profils partagent un export
 quotidien enregistré localement. Aucun nom de profil n’est envoyé au ministère.

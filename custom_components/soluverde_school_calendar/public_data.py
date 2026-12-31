@@ -26,8 +26,11 @@ class PublicData:
         self.retry = None
         self.loaded = False
 
-    async def refresh(self, today):
+    async def refresh(self, today, *, force=False):
+        previous = self.synced
         async with self.lock:
+            if force and previous != self.synced:
+                return True
             now = dt_util.utcnow()
             if not self.loaded:
                 cached = await self.store.async_load()
@@ -41,9 +44,9 @@ class PublicData:
                     except (ValueError, KeyError, TypeError):
                         _LOGGER.warning("Invalid cached public holidays for %s", self.area)
                 self.loaded = True
-            if self.synced and now - self.synced < timedelta(days=1) and today.year in self.index:
+            if not force and self.synced and now - self.synced < timedelta(days=1) and today.year in self.index:
                 return
-            if self.retry and now < self.retry:
+            if not force and self.retry and now < self.retry:
                 return
             url = f"https://calendrier.api.gouv.fr/jours-feries/{self.area}.json"
             try:
@@ -58,5 +61,6 @@ class PublicData:
             except (ClientError, TimeoutError, ValueError, TypeError, OSError) as exc:
                 self.retry = now + timedelta(minutes=5)
                 _LOGGER.warning("Cannot refresh public holidays for %s: %s", self.area, exc)
-                return
+                return False
             self.index, self.synced, self.retry = index, now, None
+            return True

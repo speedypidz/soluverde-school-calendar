@@ -18,7 +18,7 @@ Source data comes from the [French Ministry of Education](https://www.data.gouv.
 ## Upgrade from beta 1
 
 Replace only the integration folder, restart HA and keep existing entries. Each
-profile now has ten entities. Four new binary sensors report public holidays
+profile now has 14 entities. Four new binary sensors report public holidays
 and official school bridges separately for today and tomorrow. A bridge with
 identical start and end timestamps covers one day. Longer intervals exclude
 the end date and may overlap public holidays. Neither changes the school
@@ -30,9 +30,18 @@ Friday. Other academies default to standard metropolitan holidays. For Moselle
 in Nancy-Metz, select Alsace-Moselle manually. Check local Good Friday coverage.
 
 The [government public holiday API](https://calendrier.api.gouv.fr/jours-feries/)
-has a separate daily cache per region. If unavailable without cache, only the
-public holiday sensors become unavailable. The stale diagnostic covers both
-feeds. The timestamp tracks the education feed only.
+has a separate daily cache per region. Without a cached response, a public
+holiday outage leaves the holiday values and their sync time unavailable.
+
+## Diagnostics
+
+Each source has a last successful sync time, a warning after 72 hours without
+success (or immediately if never synced) and a refresh button. A button skips
+the daily wait for that source only. All profiles sharing it update together.
+A failed attempt keeps the previous timestamp and cached data.
+
+The existing stale entity now covers school data only. If you used an earlier
+beta 2 build, combine both warnings with **OR** to keep monitoring both feeds.
 
 ## Manual installation
 
@@ -40,7 +49,7 @@ feeds. The timestamp tracks the education feed only.
    your HA configuration directory. Restart Home Assistant.
 2. Open **Settings → Devices & services → Add integration → SoluVerde – School Calendar**.
 3. Enter a unique profile name and choose an academy. Repeat for another profile.
-4. Check the academy, zone, six binary calendar indicators and the two diagnostics.
+4. Check the academy, zone, six binary calendar indicators and the four diagnostics and two buttons.
    Keep production automations disconnected while testing.
 
 The first setup requires internet access. Profiles share one daily export

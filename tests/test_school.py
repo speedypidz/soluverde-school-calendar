@@ -110,7 +110,7 @@ class CalendarTests(unittest.TestCase):
             encoding="utf-8")) for lang in ("en", "fr")]
         self.assertEqual(keys(en), keys(fr))
         self.assertEqual(set(en["entity"]["binary_sensor"]),
-                         {"school_holidays", "school_holidays_tomorrow", "stale",
+                         {"school_holidays", "school_holidays_tomorrow", "stale", "public_stale",
                           "school_bridge", "school_bridge_tomorrow",
                           "public_holiday", "public_holiday_tomorrow"})
 
