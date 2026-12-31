@@ -85,6 +85,21 @@ class CalendarTests(unittest.TestCase):
             self.assertEqual(lookup(index, "Paris", date(2026, 12, 31)), (zone, True))
             self.assertEqual(lookup(index, "Unknown", date(2026, 12, 31)), (None, None))
 
+    def test_brand_variants(self):
+        for kind in ("icon", "logo"):
+            for suffix, width in (("", 256), ("@2x", 512)):
+                heights = []
+                for theme in ("", "dark_"):
+                    path = PACKAGE / "brand" / f"{theme}{kind}{suffix}.png"
+                    header = path.read_bytes()[:26]
+                    self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
+                    self.assertEqual(int.from_bytes(header[16:20], "big"), width)
+                    self.assertEqual(header[25], 6)  # RGBA
+                    heights.append(int.from_bytes(header[20:24], "big"))
+                self.assertEqual(heights[0], heights[1])
+                if kind == "icon":
+                    self.assertEqual(heights[0], width)
+
     def test_translations(self):
         def keys(obj):
             if isinstance(obj, dict):

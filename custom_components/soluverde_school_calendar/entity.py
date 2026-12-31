@@ -19,6 +19,14 @@ class SchoolEntity(CoordinatorEntity):
         )
 
     @property
+    def icon(self):
+        """Expose the current icon while preserving HA registry overrides."""
+        spec = self.coordinator.entity_icons.get(self._attr_translation_key, {})
+        value = self.value
+        state = "on" if value is True else "off" if value is False else None
+        return spec.get("state", {}).get(state, spec.get("default"))
+
+    @property
     def value(self):
         return self.coordinator.data[self._attr_translation_key]
 

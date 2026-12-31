@@ -13,9 +13,31 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from homeassistant import bootstrap, config_entries, runner
+from homeassistant.helpers import entity_registry as er
 
 
 DOMAIN = "soluverde_school_calendar"
+
+
+def check_icons(hass, entry):
+    """Check icons sent to the frontend, independent of the current date."""
+    registry = er.async_get(hass)
+    coordinator = entry.runtime_data
+    snapshot = coordinator.data
+    specs = coordinator.entity_icons
+    assert len(specs) == 10, specs
+    for value in (False, True):
+        overrides = {key: value for key, spec in specs.items() if "state" in spec}
+        assert len(overrides) == 7
+        coordinator.async_set_updated_data({**snapshot, **overrides})
+        for key, spec in specs.items():
+            domain = "binary_sensor" if key in overrides else "sensor"
+            entity_id = registry.async_get_entity_id(domain, DOMAIN, f"{entry.entry_id}_{key}")
+            state = hass.states.get(entity_id)
+            expected = spec["state"]["on"] if key in overrides and value else spec["default"]
+            assert state.attributes.get("icon") == expected, (key, state, expected)
+    coordinator.async_set_updated_data(snapshot)
+    print("All 10 entity icons verified for both states", flush=True)
 
 
 async def check(folder, offline):
@@ -67,6 +89,7 @@ async def start(folder, offline, attempts):
         assert len(hass.states.async_all("binary_sensor")) >= 7
         assert entry.runtime_data.public.synced
         assert entry.runtime_data.data["stale"] is False
+        check_icons(hass, entry)
         options = await hass.config_entries.options.async_init(entry.entry_id)
         assert options["type"] == "form", options
         for region in ("alsace_moselle", "metropole"):
