@@ -111,7 +111,18 @@
   "options": {
     "step": {
       "init": {
-        "title": "Emploi du temps et jours fériés",
+        "title": "Appliquer des horaires à plusieurs jours",
+        "description": "Sélectionnez les jours qui ont les mêmes horaires, puis indiquez les heures de cours en heure de Paris.\n\n**Exemple**  Le lundi et le jeudi, de 08:30 à 11:30 puis de 13:30 à 16:30. Pour une demi-journée, remplissez seulement le premier créneau.\n\nLes horaires saisis remplaceront ceux des jours choisis. Vous pourrez vérifier la semaine avant d’enregistrer. **Pour accéder directement à la semaine, laissez tout vide et validez.**",
+        "data": {
+          "days": "Jours concernés",
+          "start": "Entrée en classe",
+          "end": "Sortie de classe",
+          "second_start": "Deuxième entrée (facultatif)",
+          "second_end": "Deuxième sortie (facultatif)"
+        }
+      },
+      "week": {
+        "title": "Vérifier la semaine et les jours fériés",
         "data": {
           "region": "Régime territorial",
           "monday": "Lundi",
@@ -125,11 +136,14 @@
         "data_description": {
           "region": "Obligatoire. Exemple : pour la Moselle, choisissez le régime Alsace-Moselle selon la commune."
         },
-        "description": "Heure de Paris. Exemple : 08:30-11:30, 13:30-16:30. Laissez les jours sans cours vides. Si tous les jours sont vides, les capteurs d’emploi du temps restent indisponibles."
+        "description": "**Exemples à copier**\n\nJournée complète  `08:30-11:30, 13:30-16:30`\n\nMatin seul  `08:30-11:30`\n\nAprès-midi seul  `13:30-16:30`\n\nSéparez les créneaux par une virgule. Videz les jours sans cours. Si toute la semaine est vide, les neuf capteurs d’emploi du temps restent indisponibles. Validez pour enregistrer."
       }
     },
     "error": {
-      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30."
+      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30.",
+      "missing_time": "Indiquez les heures d’entrée et de sortie du créneau.",
+      "missing_days": "Choisissez au moins un jour pour ces horaires.",
+      "seconds": "Laissez les secondes à 00."
     }
   },
   "selector": {
@@ -138,6 +152,17 @@
         "metropole": "Métropole (régime général)",
         "alsace_moselle": "Alsace-Moselle avec Vendredi saint",
         "alsace_moselle_no_friday": "Alsace-Moselle sans Vendredi saint"
+      }
+    },
+    "days": {
+      "options": {
+        "monday": "Lundi",
+        "tuesday": "Mardi",
+        "wednesday": "Mercredi",
+        "thursday": "Jeudi",
+        "friday": "Vendredi",
+        "saturday": "Samedi",
+        "sunday": "Dimanche"
       }
     }
   },

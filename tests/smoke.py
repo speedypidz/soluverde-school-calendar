@@ -131,6 +131,25 @@ async def start(folder, offline, attempts):
             assert data["public_last_sync"] is None
         options = await hass.config_entries.options.async_init(entry.entry_id)
         assert options["type"] == "form", options
+        configure = hass.config_entries.options.async_configure
+        times = {"start": "08:30:00", "end": "11:30:00"}
+        for values, expected in (
+            (times, {"days": "missing_days"}),
+            ({"days": ["monday"], "start": "08:30:00"}, {"end": "missing_time"}),
+            ({"days": ["monday"], **times, "second_start": "11:00:00",
+              "second_end": "12:00:00"}, {"second_start": "invalid_period"}),
+        ):
+            invalid = await configure(options["flow_id"], values)
+            assert invalid["errors"] == expected, invalid
+        review = await configure(options["flow_id"], {
+            "days": ["monday", "thursday"], **times,
+            "second_start": "13:30:00", "second_end": "16:30:00",
+        })
+        assert review["step_id"] == "week" and "monday" not in entry.options
+        suggested = {str(k): k.description["suggested_value"]
+                     for k in review["data_schema"].schema if k.description}
+        assert suggested["monday"] == suggested["thursday"] == "08:30-11:30, 13:30-16:30"
+        assert not suggested["friday"]
         invalid = await hass.config_entries.options.async_configure(
             options["flow_id"], {"region": "metropole", "monday": "13:00-11:00"}
         )
@@ -146,6 +165,12 @@ async def start(folder, offline, attempts):
             assert entry.runtime_data.public.synced, region
             if region == "alsace_moselle":
                 options = await hass.config_entries.options.async_init(entry.entry_id)
+                review = await configure(options["flow_id"], {})
+                assert review["step_id"] == "week"
+                previous = {str(k): k.description["suggested_value"]
+                            for k in review["data_schema"].schema if k.description}
+                assert previous["friday"] == "09:00-12:00"
+        print("Guided time selectors, validation and weekly review verified", flush=True)
         check_icons(hass, entry)
         coordinator = entry.runtime_data
         assert len(coordinator.week[0]) == 2 and not coordinator.week[2]

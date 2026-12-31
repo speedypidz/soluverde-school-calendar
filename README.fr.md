@@ -19,7 +19,11 @@ Les données proviennent du [ministère de l’Éducation nationale](https://www
 
 Remplacez le dossier de l’intégration et redémarrez HA sans supprimer les profils.
 Chaque profil compte 23 entités. Ouvrez **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
-Saisissez les horaires de Paris dans l’ordre, par exemple `08:30-11:30, 13:30-16:30`
+Choisissez les jours qui partagent les mêmes horaires et renseignez une ou deux
+paires d’heures d’entrée et de sortie. Laissez le premier écran vide et validez
+pour passer directement à la semaine. Seule la validation du second écran
+enregistre les changements. Vous pouvez y copier les exemples ou saisir plus
+de deux créneaux par jour. Saisissez les horaires de Paris dans l’ordre, par exemple `08:30-11:30, 13:30-16:30`
 le lundi et `09:00-12:00` le mercredi. Laissez les jours sans cours vides.
 Les créneaux doivent être compris entre 03:00 et 23:59 et ne pas se chevaucher.
 Videz tous les jours pour désactiver les neuf capteurs d’emploi du temps.

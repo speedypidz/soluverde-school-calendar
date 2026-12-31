@@ -19,7 +19,10 @@ Source data comes from the [French Ministry of Education](https://www.data.gouv.
 
 Replace the integration folder, restart HA and keep existing profiles. Each
 profile has 23 entities. Open **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
-Enter Paris times in order, for example `08:30-11:30, 13:30-16:30` on Monday
+Choose days with the same timetable and enter one or two start and end times.
+Leave the first form blank and submit to go straight to the weekly view.
+Only the second form saves changes. Copy the examples there or enter more
+than two periods per day. Enter Paris times in order, for example `08:30-11:30, 13:30-16:30` on Monday
 and `09:00-12:00` on Wednesday. Leave days without classes blank. Use
 non-overlapping periods between 03:00 and 23:59. Clear all days to disable the
 nine timetable entities. Existing profiles start with no timetable.

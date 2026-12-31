@@ -111,7 +111,18 @@
   "options": {
     "step": {
       "init": {
-        "title": "Timetable and public holidays",
+        "title": "Apply class times to selected days",
+        "description": "Choose days with the same class times, then enter Paris local times.\n\n**Example**  Monday and Thursday from 08:30 to 11:30 and from 13:30 to 16:30. For a half day, use only the first period.\n\nThese times replace the selected days. Review the week before saving. **To go straight to the weekly view, leave everything blank and submit.**",
+        "data": {
+          "days": "Days",
+          "start": "Class start",
+          "end": "Class end",
+          "second_start": "Second start (optional)",
+          "second_end": "Second end (optional)"
+        }
+      },
+      "week": {
+        "title": "Review the week and public holidays",
         "data": {
           "region": "Holiday region",
           "monday": "Monday",
@@ -125,11 +136,14 @@
         "data_description": {
           "region": "Required. For example, in Moselle choose the Alsace-Moselle option appropriate for the municipality."
         },
-        "description": "Paris time. Example: 08:30-11:30, 13:30-16:30. Leave days without classes blank. If all days are blank, timetable sensors remain unavailable."
+        "description": "**Examples to copy**\n\nFull day  `08:30-11:30, 13:30-16:30`\n\nMorning only  `08:30-11:30`\n\nAfternoon only  `13:30-16:30`\n\nSeparate periods with a comma. Clear days without classes. A blank week leaves all nine timetable sensors unavailable. Submit to save."
       }
     },
     "error": {
-      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30."
+      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30.",
+      "missing_time": "Enter both a start and an end time.",
+      "missing_days": "Select at least one day for these times.",
+      "seconds": "Leave seconds at 00."
     }
   },
   "selector": {
@@ -138,6 +152,17 @@
         "metropole": "Metropolitan France (standard)",
         "alsace_moselle": "Alsace-Moselle including Good Friday",
         "alsace_moselle_no_friday": "Alsace-Moselle excluding Good Friday"
+      }
+    },
+    "days": {
+      "options": {
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday",
+        "sunday": "Sunday"
       }
     }
   },

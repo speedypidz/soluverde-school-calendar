@@ -2,6 +2,7 @@
 
 ## 1.0.0-beta.3 — Unreleased
 
+- Apply native time inputs to multiple days and review the week with copyable examples before saving.
 - Configure weekly periods per profile. Existing calendars keep their settings.
 - Add five attendance indicators, next school date, next start and end times and a translated reason for days without class.
 - Recompute locally at Paris midnight and at every scheduled start and end.
