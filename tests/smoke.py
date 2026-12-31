@@ -8,6 +8,7 @@ import sys
 from unittest.mock import patch
 
 import aiohttp
+from probatio.error import MultipleInvalid
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -173,14 +174,13 @@ async def start(folder, offline, attempts):
         for academy, region in (("Nancy-Metz", "alsace_moselle_no_friday"),
                                 ("Paris", "metropole")):
             values = {"academy": academy, **week}
-            if academy == "Nancy-Metz":
-                for field, value in (("department", "57"), ("good_friday", False)):
-                    form = await configure(options["flow_id"], values.copy())
-                    assert form["step_id"] == "init"
-                    assert field in form["data_schema"].schema
-                    assert entry.runtime_data.academy == "Paris"
-                    values[field] = value
             result = await configure(options["flow_id"], values)
+            if academy == "Nancy-Metz":
+                assert result["step_id"] == "department"
+                result = await configure(options["flow_id"], {"department": "57"})
+                assert result["step_id"] == "good_friday"
+                assert entry.runtime_data.academy == "Paris"
+                result = await configure(options["flow_id"], {"good_friday": "open"})
             assert result["type"] == "create_entry", result
             await hass.async_block_till_done()
             assert entry.runtime_data.academy == academy
@@ -192,9 +192,36 @@ async def start(folder, offline, attempts):
                             for k in options["data_schema"].schema if k.description}
                 assert previous["friday"] == week["friday"]
                 assert week["friday"] in options["data_schema"].schema["monday"].config["options"]
-                assert previous["department"] == "57"
-                assert previous["good_friday"] is False
+                assert entry.options["department"] == "57"
         assert "department" not in entry.options
+        flow = hass.config_entries.flow
+        local = await flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+        local = await flow.async_configure(local["flow_id"], {
+            "name": "Test", "academy": "Strasbourg", **week,
+        })
+        assert local["step_id"] == "good_friday"
+        assert set(map(str, local["data_schema"].schema)) == {"good_friday"}
+        try:
+            local["data_schema"]({})
+        except MultipleInvalid as exc:
+            assert "good_friday" in str(exc)
+        else:
+            raise AssertionError("Good Friday must be explicitly selected")
+        assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+        local = await flow.async_configure(local["flow_id"], {"good_friday": "closed"})
+        second = local["result"]
+        assert second.runtime_data.region == "alsace_moselle"
+        assert second.options["monday"] == week["monday"]
+        edit = await hass.config_entries.options.async_init(second.entry_id)
+        confirm = await configure(edit["flow_id"], {"academy": "Strasbourg", **week})
+        assert confirm["step_id"] == "good_friday"
+        assert second.runtime_data.region == "alsace_moselle"
+        await configure(edit["flow_id"], {"good_friday": "open"})
+        await hass.async_block_till_done()
+        assert second.runtime_data.region == "alsace_moselle_no_friday"
+        assert second.options["friday"] == week["friday"]
+        assert entry.runtime_data.region == "metropole"
+        await hass.config_entries.async_remove(second.entry_id)
         print("Weekly timetable and local holiday options verified", flush=True)
         check_icons(hass, entry)
         coordinator = entry.runtime_data

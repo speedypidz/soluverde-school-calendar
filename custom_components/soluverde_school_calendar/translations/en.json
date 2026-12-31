@@ -7,8 +7,6 @@
         "data": {
           "name": "Calendar name",
           "academy": "Academy",
-          "department": "School department (département)",
-          "good_friday": "School closed on Good Friday",
           "monday": "Monday",
           "tuesday": "Tuesday",
           "wednesday": "Wednesday",
@@ -19,9 +17,21 @@
         },
         "data_description": {
           "name": "Required. Choose a unique profile name, for example Alex.",
-          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable.",
-          "department": "Select the school’s department. For Moselle, submit to confirm Good Friday.",
-          "good_friday": "Uncheck if the school remains open that day."
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable."
+        }
+      },
+      "department": {
+        "title": "Nancy-Metz academy",
+        "description": "Select the school’s department. For Moselle, you’ll also be asked about Good Friday.",
+        "data": {
+          "department": "School department"
+        }
+      },
+      "good_friday": {
+        "title": "Good Friday in Alsace-Moselle",
+        "description": "Choose the rule for this school. Your timetable will be kept.",
+        "data": {
+          "good_friday": "Is the school closed on Good Friday?"
         }
       }
     },
@@ -29,7 +39,6 @@
       "empty_name": "Enter a name.",
       "duplicate_name": "This name is in use.",
       "no_data": "No current school year is available.",
-      "missing_department": "Select the school’s department.",
       "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30."
     },
     "abort": {
@@ -127,8 +136,6 @@
         "title": "Academy and weekly timetable",
         "data": {
           "academy": "Academy",
-          "department": "School department (département)",
-          "good_friday": "School closed on Good Friday",
           "monday": "Monday",
           "tuesday": "Tuesday",
           "wednesday": "Wednesday",
@@ -138,21 +145,40 @@
           "sunday": "Sunday"
         },
         "data_description": {
-          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable.",
-          "department": "Select the school’s department. For Moselle, submit to confirm Good Friday.",
-          "good_friday": "Uncheck if the school remains open that day."
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable."
         },
         "description": "**School academy**"
+      },
+      "department": {
+        "title": "Nancy-Metz academy",
+        "description": "Select the school’s department. For Moselle, you’ll also be asked about Good Friday.",
+        "data": {
+          "department": "School department"
+        }
+      },
+      "good_friday": {
+        "title": "Good Friday in Alsace-Moselle",
+        "description": "Choose the rule for this school. Your timetable will be kept.",
+        "data": {
+          "good_friday": "Is the school closed on Good Friday?"
+        }
       }
     },
     "error": {
-      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30.",
-      "missing_department": "Select the school’s department."
+      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30."
     }
   },
   "exceptions": {
     "refresh_failed": {
       "message": "Refresh failed. Previously cached data remains available if present."
+    }
+  },
+  "selector": {
+    "good_friday": {
+      "options": {
+        "closed": "Yes, the school is closed",
+        "open": "No, the school is open"
+      }
     }
   }
 }
