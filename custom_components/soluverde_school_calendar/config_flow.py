@@ -15,7 +15,7 @@ def location_schema(names, values):
     fields = {vol.Required("academy"): vol.In(names)}
     nancy, local = local_fields(values.get("academy", ""), values.get("department"))
     if nancy:
-        fields[vol.Required("department")] = vol.In(DEPARTMENTS)
+        fields[vol.Optional("department")] = vol.In(DEPARTMENTS)
     if local:
         fields[vol.Required("good_friday", default=values.get("good_friday", True))] = bool
     return fields
@@ -33,6 +33,9 @@ class TimetableOptions(config_entries.OptionsFlowWithReload):
         errors = {}
         if user_input is not None:
             options = location_options(values)
+            if (options is None and "department" not in values
+                    and getattr(self, "_asked_department", False)):
+                errors["department"] = "missing_department"
             for day in DAYS:
                 value = values.get(day, "").strip()
                 try:
@@ -42,6 +45,7 @@ class TimetableOptions(config_entries.OptionsFlowWithReload):
                     errors[day] = "invalid_period"
             if options is not None and not errors:
                 return self.async_create_entry(title="", data=options)
+        self._asked_department = local_fields(values["academy"])[0]
         fields = location_schema(names, values)
         for day in DAYS:
             fields[vol.Optional(day)] = str
@@ -79,9 +83,13 @@ class SchoolFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     return self.async_create_entry(
                         title=name, data={"academy": user_input["academy"]}, options=options
                     )
+                if ("department" not in user_input
+                        and getattr(self, "_asked_department", False)):
+                    errors["department"] = "missing_department"
             else:
                 errors["base"] = "no_data"
         values = user_input or {}
+        self._asked_department = local_fields(values.get("academy", ""))[0]
         fields = {vol.Required("name"): str, **location_schema(names, values)}
         return self.async_show_form(
             step_id="user", errors=errors,

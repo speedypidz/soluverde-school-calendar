@@ -21,7 +21,8 @@
     "error": {
       "empty_name": "Enter a name.",
       "duplicate_name": "This name is in use.",
-      "no_data": "No current school year is available."
+      "no_data": "No current school year is available.",
+      "missing_department": "Select the school’s department."
     },
     "abort": {
       "cannot_connect": "No valid data. Check your connection and retry in five minutes.",
@@ -136,7 +137,8 @@
       }
     },
     "error": {
-      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30."
+      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30.",
+      "missing_department": "Select the school’s department."
     }
   },
   "exceptions": {

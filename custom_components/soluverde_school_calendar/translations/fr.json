@@ -21,7 +21,8 @@
     "error": {
       "empty_name": "Saisissez un nom.",
       "duplicate_name": "Ce nom est déjà utilisé.",
-      "no_data": "Aucune année scolaire en cours disponible."
+      "no_data": "Aucune année scolaire en cours disponible.",
+      "missing_department": "Choisissez le département de l’école."
     },
     "abort": {
       "cannot_connect": "Données indisponibles. Vérifiez la connexion et réessayez dans cinq minutes.",
@@ -136,7 +137,8 @@
       }
     },
     "error": {
-      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30."
+      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30.",
+      "missing_department": "Choisissez le département de l’école."
     }
   },
   "exceptions": {
