@@ -2,6 +2,8 @@
 
 English · [Français](README.fr.md)
 
+> SoluVerde developed this integration with help from ChatGPT for design, coding, testing and documentation.
+
 Home Assistant integration for French school calendars. The goal is to tell
 automations when each student has class, including half days and exceptions.
 
