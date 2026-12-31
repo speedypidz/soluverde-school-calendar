@@ -1,0 +1,130 @@
+"""Share one ministry snapshot across entries and recompute locally at midnight."""
+
+import asyncio
+from datetime import datetime, time, timedelta
+import logging
+from zoneinfo import ZoneInfo
+
+from aiohttp import ClientError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_point_in_time
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
+
+from .const import DOMAIN, URL
+from .school_engine import lookup, parse
+
+_LOGGER = logging.getLogger(__name__)
+PARIS = ZoneInfo("Europe/Paris")
+
+
+class SchoolData:
+    """Keep the last validated response, including across HA restarts."""
+
+    def __init__(self, hass):
+        self.hass = hass
+        self.store = Store(hass, 1, DOMAIN + ".calendar")
+        self.lock = asyncio.Lock()
+        self.index = {}
+        self.synced = None
+        self.next_try = None
+        self.loaded = False
+
+    def today(self):
+        return dt_util.utcnow().astimezone(PARIS).date()
+
+    def choices(self, index):
+        today = self.today()
+        return sorted({name for name, _ in index if lookup(index, name, today)[0]})
+
+    async def refresh(self):
+        async with self.lock:
+            if not self.loaded:
+                cached = await self.store.async_load()
+                if cached:
+                    try:
+                        stamp = datetime.fromisoformat(cached["synced"])
+                        if stamp.tzinfo is None or stamp > dt_util.utcnow():
+                            raise ValueError("Invalid cache timestamp")
+                        self.index = await self.hass.async_add_executor_job(
+                            parse, cached["rows"], PARIS
+                        )
+                        self.synced = stamp
+                    except (KeyError, ValueError, TypeError, AttributeError):
+                        _LOGGER.warning("Ignoring invalid school calendar cache")
+                self.loaded = True
+
+            now = dt_util.utcnow()
+            if self.synced and now - self.synced < timedelta(days=1):
+                return
+            if self.next_try and now < self.next_try:
+                if self.index:
+                    return
+                raise UpdateFailed("Waiting to retry the ministry API")
+            try:
+                async with asyncio.timeout(20):
+                    async with async_get_clientsession(self.hass).get(URL) as response:
+                        response.raise_for_status()
+                        rows = await response.json(content_type=None)
+                index = await self.hass.async_add_executor_job(parse, rows, PARIS)
+                if not self.choices(index) or not set(self.choices(self.index)) <= set(
+                    self.choices(index)
+                ):
+                    raise ValueError("Incomplete coverage")
+                today = self.today()
+                if any(key not in index and value[1][-1][1] > today
+                       for key, value in self.index.items()):
+                    raise ValueError("Calendar coverage regressed")
+                await self.store.async_save({"rows": rows, "synced": now.isoformat()})
+            except (ClientError, TimeoutError, ValueError, KeyError, TypeError,
+                    AttributeError, OSError) as exc:
+                self.next_try = now + timedelta(minutes=5)
+                if not self.index:
+                    raise UpdateFailed("Cannot load school calendar") from exc
+                _LOGGER.warning("Using cached school calendar after refresh error: %s", exc)
+                return
+            self.index, self.synced, self.next_try = index, now, None
+
+
+def shared(hass):
+    if DOMAIN not in hass.data:
+        hass.data[DOMAIN] = SchoolData(hass)
+    return hass.data[DOMAIN]
+
+
+class CalendarCoordinator(DataUpdateCoordinator):
+    """Refresh locally every hour and exactly at the next Paris midnight."""
+
+    def __init__(self, hass, entry):
+        super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=entry,
+                         update_interval=timedelta(hours=1))
+        self.source = shared(hass)
+        self.academy = entry.data["academy"]
+        self.cancel_midnight = None
+
+    def snapshot(self):
+        today = self.source.today()
+        zone, current = lookup(self.source.index, self.academy, today)
+        _, tomorrow = lookup(self.source.index, self.academy, today + timedelta(days=1))
+        return {"academy": self.academy, "zone": zone, "school_holidays": current,
+                "school_holidays_tomorrow": tomorrow, "last_sync": self.source.synced,
+                "stale": dt_util.utcnow() - self.source.synced >= timedelta(hours=72)}
+
+    async def _async_update_data(self):
+        await self.source.refresh()
+        return self.snapshot()
+
+    def schedule(self):
+        tomorrow = self.source.today() + timedelta(days=1)
+        self.cancel_midnight = async_track_point_in_time(
+            self.hass, self.midnight, datetime.combine(tomorrow, time.min, PARIS)
+        )
+
+    async def midnight(self, now):
+        self.async_set_updated_data(self.snapshot())
+        self.schedule()
+
+    def stop(self):
+        if self.cancel_midnight:
+            self.cancel_midnight()
