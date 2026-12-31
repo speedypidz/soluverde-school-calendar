@@ -7,6 +7,7 @@ from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import DOMAIN
+from .timetable import DAYS, parse_day
 from .coordinator import shared
 from .holidays import REGIONS, default_region
 
@@ -15,20 +16,28 @@ class RegionOptions(config_entries.OptionsFlowWithReload):
     """The academy alone cannot determine local holiday observance."""
 
     async def async_step_init(self, user_input=None):
+        errors = {}
+        values = self.config_entry.options if user_input is None else user_input
+        region = values.get("region", default_region(self.config_entry.data["academy"]))
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
-        region = self.config_entry.options.get(
-            "region", default_region(self.config_entry.data["academy"])
-        )
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema({
-                vol.Required("region", default=region): SelectSelector(
-                    SelectSelectorConfig(options=list(REGIONS), translation_key="region")
-                )
-            }),
-        )
-
+            options = {"region": region}
+            for day in DAYS:
+                value = user_input.get(day, "").strip()
+                try:
+                    if parse_day(value):
+                        options[day] = value
+                except ValueError:
+                    errors[day] = "invalid_period"
+            if not errors:
+                return self.async_create_entry(title="", data=options)
+        fields = {
+            vol.Required("region", default=region): SelectSelector(
+                SelectSelectorConfig(options=list(REGIONS), translation_key="region")
+            )
+        }
+        for day in DAYS:
+            fields[vol.Optional(day, description={"suggested_value": values.get(day, "")})] = str
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields), errors=errors)
 
 
 class SchoolFlow(config_entries.ConfigFlow, domain=DOMAIN):

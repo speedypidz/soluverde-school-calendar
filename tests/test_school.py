@@ -112,7 +112,9 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(set(en["entity"]["binary_sensor"]),
                          {"school_holidays", "school_holidays_tomorrow", "stale", "public_stale",
                           "school_bridge", "school_bridge_tomorrow",
-                          "public_holiday", "public_holiday_tomorrow"})
+                          "public_holiday", "public_holiday_tomorrow",
+                          "school_today", "school_tomorrow", "in_class",
+                          "school_morning", "school_afternoon"})
 
         icons = json.loads((PACKAGE / "icons.json").read_text())["entity"]
         for platform, entities in icons.items():

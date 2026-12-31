@@ -49,6 +49,21 @@
       },
       "public_stale": {
         "name": "Public holiday data stale"
+      },
+      "school_today": {
+        "name": "School today"
+      },
+      "school_tomorrow": {
+        "name": "School tomorrow"
+      },
+      "in_class": {
+        "name": "In class now"
+      },
+      "school_morning": {
+        "name": "School this morning"
+      },
+      "school_afternoon": {
+        "name": "School this afternoon"
       }
     },
     "sensor": {
@@ -63,6 +78,25 @@
       },
       "public_last_sync": {
         "name": "Last public holiday sync"
+      },
+      "next_school_day": {
+        "name": "Next school day"
+      },
+      "next_start": {
+        "name": "Next class start"
+      },
+      "next_end": {
+        "name": "Next class end"
+      },
+      "absence_reason": {
+        "name": "Reason for no classes",
+        "state": {
+          "school_day": "School day",
+          "school_holiday": "School holidays",
+          "public_holiday": "Public holiday",
+          "school_bridge": "School bridge",
+          "no_classes": "No scheduled classes"
+        }
       }
     },
     "button": {
@@ -77,14 +111,25 @@
   "options": {
     "step": {
       "init": {
-        "title": "Public holidays",
+        "title": "Timetable and public holidays",
         "data": {
-          "region": "Holiday region"
+          "region": "Holiday region",
+          "monday": "Monday",
+          "tuesday": "Tuesday",
+          "wednesday": "Wednesday",
+          "thursday": "Thursday",
+          "friday": "Friday",
+          "saturday": "Saturday",
+          "sunday": "Sunday"
         },
         "data_description": {
           "region": "Required. For example, in Moselle choose the Alsace-Moselle option appropriate for the municipality."
-        }
+        },
+        "description": "Paris time. Example: 08:30-11:30, 13:30-16:30. Leave days without classes blank. If all days are blank, timetable sensors remain unavailable."
       }
+    },
+    "error": {
+      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30."
     }
   },
   "selector": {

@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.0.0-beta.2 — Unreleased
+## 1.0.0-beta.3 — Unreleased
+
+- Configure weekly periods per profile. Existing calendars keep their settings.
+- Add five attendance indicators, next school date, next start and end times and a translated reason for days without class.
+- Recompute locally at Paris midnight and at every scheduled start and end.
+
+## 1.0.0-beta.2
 
 - Add four binary sensors for public holidays and official school bridges today and tomorrow.
 - Choose standard or Alsace-Moselle holidays per profile, with a local Good Friday option.

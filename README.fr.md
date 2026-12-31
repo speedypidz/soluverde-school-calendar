@@ -9,17 +9,36 @@ quand chaque élève a cours, y compris les demi-journées et les exceptions.
 
 ## Avancement
 
-Version de test **1.0.0-beta.2** pour Home Assistant Core **2026.12.4**
+Version de test **1.0.0-beta.3** pour Home Assistant Core **2026.12.4**
 ou ultérieur. Cette bêta couvre les zones A, B et C de métropole. Elle suit les
 dates officielles de vacances hors ponts, de minuit à Paris jusqu’à la veille
-de la reprise incluse. Les horaires et les emplois du temps viendront ensuite.
+de la reprise incluse. Les semaines A/B et les exceptions individuelles restent à venir.
 Les données proviennent du [ministère de l’Éducation nationale](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
-## Mise à jour depuis la bêta 1
+## Emploi du temps et mise à jour
 
-Remplacez uniquement le dossier de l’intégration, puis redémarrez HA sans
-supprimer les profils. Chaque profil compte désormais 14 entités. Quatre
-nouveaux capteurs indiquent les jours fériés et ponts scolaires officiels
+Remplacez le dossier de l’intégration et redémarrez HA sans supprimer les profils.
+Chaque profil compte 23 entités. Ouvrez **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
+Saisissez les horaires de Paris dans l’ordre, par exemple `08:30-11:30, 13:30-16:30`
+le lundi et `09:00-12:00` le mercredi. Laissez les jours sans cours vides.
+Les créneaux doivent être compris entre 03:00 et 23:59 et ne pas se chevaucher.
+Videz tous les jours pour désactiver les neuf capteurs d’emploi du temps.
+Les profils existants démarrent sans horaires.
+
+- École aujourd’hui et École demain tiennent compte des horaires, des vacances,
+  des jours fériés et des ponts. Testez explicitement l’état `on` dans les automatisations.
+- Midi sépare le matin de l’après-midi. En classe actuellement indique une
+  présence théorique, du début du cours inclus à la fin exclue.
+- Prochain jour d’école exclut aujourd’hui. Les prochaines entrée et sortie
+  sont calculées séparément, pause déjeuner comprise. La recherche s’arrête
+  en cas de couverture insuffisante ou après 366 jours. Les résultats incertains
+  restent indisponibles.
+- Le motif indique en priorité un jour sans cours prévu, puis les vacances,
+  les jours fériés et les ponts. Il affiche « Jour de classe » les jours de cours.
+
+## Sources du calendrier
+
+Quatre capteurs indiquent les jours fériés et ponts scolaires officiels
 pour aujourd’hui et demain. Un pont dont les deux dates sont identiques dure
 un jour. Les intervalles plus longs excluent la date de fin et peuvent
 coïncider avec un jour férié. Le capteur de vacances utilisé par Heating

@@ -9,16 +9,34 @@ automations when each student has class, including half days and exceptions.
 
 ## Development status
 
-Preview **1.0.0-beta.2** for Home Assistant Core **2026.12.4** or later.
+Preview **1.0.0-beta.3** for Home Assistant Core **2026.12.4** or later.
 This preview covers metropolitan zones A, B and C only. It reports official
 holiday dates, excluding bridges, from midnight in Paris up to but excluding
-the return date. Class hours and individual timetables are not implemented yet.
+the return date. Alternating weeks and individual exceptions are not yet supported.
 Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
-## Upgrade from beta 1
+## Weekly timetable and upgrades
 
-Replace only the integration folder, restart HA and keep existing entries. Each
-profile now has 14 entities. Four new binary sensors report public holidays
+Replace the integration folder, restart HA and keep existing profiles. Each
+profile has 23 entities. Open **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
+Enter Paris times in order, for example `08:30-11:30, 13:30-16:30` on Monday
+and `09:00-12:00` on Wednesday. Leave days without classes blank. Use
+non-overlapping periods between 03:00 and 23:59. Clear all days to disable the
+nine timetable entities. Existing profiles start with no timetable.
+
+- School today and tomorrow combine the weekly schedule with school holidays,
+  public holidays and bridges. Use an explicit `on` condition in automations.
+- Morning and afternoon refer to periods before and after noon. In class now
+  is scheduled attendance, including the start and excluding the end.
+- Next school day excludes today. Next class start and end are independently
+  the next future boundaries, including after lunch. Predictions stop at missing
+  coverage or 366 days. Unknown results are unavailable.
+- The reason for no classes prioritizes unscheduled days, then school holidays,
+  public holidays and bridges. It shows School day on days with classes.
+
+## Calendar sources
+
+Four binary sensors report public holidays
 and official school bridges separately for today and tomorrow. A bridge with
 identical start and end timestamps covers one day. Longer intervals exclude
 the end date and may overlap public holidays. Neither changes the school

@@ -49,6 +49,21 @@
       },
       "public_stale": {
         "name": "Données des jours fériés périmées"
+      },
+      "school_today": {
+        "name": "École aujourd’hui"
+      },
+      "school_tomorrow": {
+        "name": "École demain"
+      },
+      "in_class": {
+        "name": "En classe actuellement"
+      },
+      "school_morning": {
+        "name": "École ce matin"
+      },
+      "school_afternoon": {
+        "name": "École cet après-midi"
       }
     },
     "sensor": {
@@ -63,6 +78,25 @@
       },
       "public_last_sync": {
         "name": "Dernière synchronisation des jours fériés"
+      },
+      "next_school_day": {
+        "name": "Prochain jour d’école"
+      },
+      "next_start": {
+        "name": "Prochaine entrée en classe"
+      },
+      "next_end": {
+        "name": "Prochaine sortie de classe"
+      },
+      "absence_reason": {
+        "name": "Motif d’absence de cours",
+        "state": {
+          "school_day": "Jour de classe",
+          "school_holiday": "Vacances scolaires",
+          "public_holiday": "Jour férié",
+          "school_bridge": "Pont scolaire",
+          "no_classes": "Aucun cours prévu"
+        }
       }
     },
     "button": {
@@ -77,14 +111,25 @@
   "options": {
     "step": {
       "init": {
-        "title": "Jours fériés",
+        "title": "Emploi du temps et jours fériés",
         "data": {
-          "region": "Régime territorial"
+          "region": "Régime territorial",
+          "monday": "Lundi",
+          "tuesday": "Mardi",
+          "wednesday": "Mercredi",
+          "thursday": "Jeudi",
+          "friday": "Vendredi",
+          "saturday": "Samedi",
+          "sunday": "Dimanche"
         },
         "data_description": {
           "region": "Obligatoire. Exemple : pour la Moselle, choisissez le régime Alsace-Moselle selon la commune."
-        }
+        },
+        "description": "Heure de Paris. Exemple : 08:30-11:30, 13:30-16:30. Laissez les jours sans cours vides. Si tous les jours sont vides, les capteurs d’emploi du temps restent indisponibles."
       }
+    },
+    "error": {
+      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30."
     }
   },
   "selector": {

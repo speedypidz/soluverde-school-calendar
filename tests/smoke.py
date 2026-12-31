@@ -26,10 +26,10 @@ def check_icons(hass, entry):
     coordinator = entry.runtime_data
     snapshot = coordinator.data
     specs = coordinator.entity_icons
-    assert len(specs) == 14, specs
+    assert len(specs) == 23, specs
     for value in (False, True):
         overrides = {key: value for key, spec in specs.items() if "state" in spec}
-        assert len(overrides) == 8
+        assert len(overrides) == 13
         coordinator.async_set_updated_data({**snapshot, **overrides})
         for key, spec in specs.items():
             domain = "binary_sensor" if key in overrides else "sensor"
@@ -40,7 +40,7 @@ def check_icons(hass, entry):
             expected = spec["state"]["on"] if key in overrides and value else spec["default"]
             assert state.attributes.get("icon") == expected, (key, state, expected)
     coordinator.async_set_updated_data(snapshot)
-    print("All 14 entity icons verified for both states", flush=True)
+    print("All 23 entity icons verified for both states", flush=True)
 
 
 async def check_buttons(hass, entry, attempts, offline):
@@ -103,6 +103,7 @@ async def start(folder, offline, attempts):
                 "school_bridge_tomorrow", "public_holiday", "public_holiday_tomorrow"
             ))
             assert data["public_stale"] is False
+            assert len(entry.runtime_data.week[0]) == 2 and not entry.runtime_data.week[2]
             await check_buttons(hass, entry, attempts, offline)
             print("Offline restart with stale cache succeeded", flush=True)
             return
@@ -121,7 +122,7 @@ async def start(folder, offline, attempts):
         assert len(hass.states.async_all("binary_sensor")) >= 7
         assert entry.runtime_data.public.synced
         assert entry.runtime_data.data["stale"] is False
-        check_icons(hass, entry)
+        assert entry.runtime_data.data["school_today"] is None
         await check_buttons(hass, entry, attempts, offline)
         coordinator = entry.runtime_data
         with patch.object(coordinator.public, "synced", None):
@@ -130,9 +131,14 @@ async def start(folder, offline, attempts):
             assert data["public_last_sync"] is None
         options = await hass.config_entries.options.async_init(entry.entry_id)
         assert options["type"] == "form", options
+        invalid = await hass.config_entries.options.async_configure(
+            options["flow_id"], {"region": "metropole", "monday": "13:00-11:00"}
+        )
+        assert invalid["errors"] == {"monday": "invalid_period"}, invalid
         for region in ("alsace_moselle", "metropole"):
             result = await hass.config_entries.options.async_configure(
-                options["flow_id"], {"region": region}
+                options["flow_id"], {"region": region, "monday": "08:30-11:30, 13:30-16:30",
+                                     "friday": "09:00-12:00"}
             )
             assert result["type"] == "create_entry", result
             await hass.async_block_till_done()
@@ -140,7 +146,20 @@ async def start(folder, offline, attempts):
             assert entry.runtime_data.public.synced, region
             if region == "alsace_moselle":
                 options = await hass.config_entries.options.async_init(entry.entry_id)
-        assert len(hass.states.async_all("sensor")) >= 3
+        check_icons(hass, entry)
+        coordinator = entry.runtime_data
+        assert len(coordinator.week[0]) == 2 and not coordinator.week[2]
+        with patch.object(type(coordinator), "closure", return_value="school_day"):
+            with patch("homeassistant.util.dt.utcnow", return_value=datetime(2027, 1, 4, 8, tzinfo=UTC)):
+                data = coordinator.snapshot()
+            assert data["in_class"] and not data["school_tomorrow"]
+            assert data["next_school_day"].isoformat() == "2027-01-08"
+            coordinator.async_set_updated_data(data)
+            registry = er.async_get(hass)
+            for key in ("next_school_day", "next_start", "next_end", "absence_reason"):
+                entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_{key}")
+                assert hass.states.get(entity_id).state not in ("unknown", "unavailable")
+        print("Timetable options and class states verified", flush=True)
         assert await hass.config_entries.async_unload(entry.entry_id)
         print("Calendar setup and unload succeeded", flush=True)
     finally:
