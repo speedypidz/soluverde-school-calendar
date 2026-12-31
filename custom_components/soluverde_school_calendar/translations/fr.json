@@ -34,6 +34,18 @@
       },
       "stale": {
         "name": "Données périmées"
+      },
+      "public_holiday": {
+        "name": "Jour férié"
+      },
+      "public_holiday_tomorrow": {
+        "name": "Jour férié demain"
+      },
+      "school_bridge": {
+        "name": "Pont scolaire"
+      },
+      "school_bridge_tomorrow": {
+        "name": "Pont scolaire demain"
       }
     },
     "sensor": {
@@ -44,7 +56,29 @@
         "name": "Zone scolaire"
       },
       "last_sync": {
-        "name": "Dernière synchronisation réussie"
+        "name": "Dernière synchronisation scolaire"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Jours fériés",
+        "data": {
+          "region": "Régime territorial"
+        },
+        "data_description": {
+          "region": "Obligatoire. Exemple : pour la Moselle, choisissez le régime Alsace-Moselle selon la commune."
+        }
+      }
+    }
+  },
+  "selector": {
+    "region": {
+      "options": {
+        "metropole": "Métropole (régime général)",
+        "alsace_moselle": "Alsace-Moselle avec Vendredi saint",
+        "alsace_moselle_no_friday": "Alsace-Moselle sans Vendredi saint"
       }
     }
   }

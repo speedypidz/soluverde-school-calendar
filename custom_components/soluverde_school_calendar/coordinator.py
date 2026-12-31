@@ -13,7 +13,9 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, URL
-from .school_engine import lookup, parse
+from .school_engine import local_date, lookup, parse
+from .holidays import bridge_index, default_region, public_state, territory
+from .public_data import PublicData
 
 _LOGGER = logging.getLogger(__name__)
 PARIS = ZoneInfo("Europe/Paris")
@@ -27,6 +29,8 @@ class SchoolData:
         self.store = Store(hass, 1, DOMAIN + ".calendar")
         self.lock = asyncio.Lock()
         self.index = {}
+        self.bridges = set()
+        self.public = {}
         self.synced = None
         self.next_try = None
         self.loaded = False
@@ -50,8 +54,10 @@ class SchoolData:
                         self.index = await self.hass.async_add_executor_job(
                             parse, cached["rows"], PARIS
                         )
+                        self.bridges = bridge_index(cached["rows"], PARIS, local_date)
                         self.synced = stamp
                     except (KeyError, ValueError, TypeError, AttributeError):
+                        self.index = {}
                         _LOGGER.warning("Ignoring invalid school calendar cache")
                 self.loaded = True
 
@@ -76,6 +82,7 @@ class SchoolData:
                 if any(key not in index and value[1][-1][1] > today
                        for key, value in self.index.items()):
                     raise ValueError("Calendar coverage regressed")
+                bridges = bridge_index(rows, PARIS, local_date)
                 await self.store.async_save({"rows": rows, "synced": now.isoformat()})
             except (ClientError, TimeoutError, ValueError, KeyError, TypeError,
                     AttributeError, OSError) as exc:
@@ -84,6 +91,7 @@ class SchoolData:
                     raise UpdateFailed("Cannot load school calendar") from exc
                 _LOGGER.warning("Using cached school calendar after refresh error: %s", exc)
                 return
+            self.bridges = bridges
             self.index, self.synced, self.next_try = index, now, None
 
 
@@ -101,18 +109,30 @@ class CalendarCoordinator(DataUpdateCoordinator):
                          update_interval=timedelta(hours=1))
         self.source = shared(hass)
         self.academy = entry.data["academy"]
+        self.region = entry.options.get("region", default_region(self.academy))
+        area = territory(self.region)
+        if area not in self.source.public:
+            self.source.public[area] = PublicData(hass, area)
+        self.public = self.source.public[area]
         self.cancel_midnight = None
 
     def snapshot(self):
         today = self.source.today()
         zone, current = lookup(self.source.index, self.academy, today)
         _, tomorrow = lookup(self.source.index, self.academy, today + timedelta(days=1))
-        return {"academy": self.academy, "zone": zone, "school_holidays": current,
+        next_day = today + timedelta(days=1)
+        return {"public_holiday": public_state(self.public.index, self.region, today),
+                "public_holiday_tomorrow": public_state(self.public.index, self.region, next_day),
+                "school_bridge": None if current is None else (self.academy, today) in self.source.bridges,
+                "school_bridge_tomorrow": None if tomorrow is None else (self.academy, next_day) in self.source.bridges,
+                "academy": self.academy, "zone": zone, "school_holidays": current,
                 "school_holidays_tomorrow": tomorrow, "last_sync": self.source.synced,
-                "stale": dt_util.utcnow() - self.source.synced >= timedelta(hours=72)}
+                "stale": self.public.synced is None or dt_util.utcnow() - min(
+                    self.source.synced, self.public.synced) >= timedelta(hours=72)}
 
     async def _async_update_data(self):
         await self.source.refresh()
+        await self.public.refresh(self.source.today())
         return self.snapshot()
 
     def schedule(self):

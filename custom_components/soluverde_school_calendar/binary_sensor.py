@@ -10,7 +10,9 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(SchoolBinarySensor(entry, key) for key in (
-        "school_holidays", "school_holidays_tomorrow", "stale"
+        "school_holidays", "school_holidays_tomorrow", "stale",
+        "public_holiday", "public_holiday_tomorrow",
+        "school_bridge", "school_bridge_tomorrow",
     ))
 
 

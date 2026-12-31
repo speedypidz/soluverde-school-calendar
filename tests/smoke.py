@@ -23,7 +23,7 @@ async def check(folder, offline):
     original = aiohttp.ClientSession.get
 
     def request(session, url, **kwargs):
-        if offline and "data.education.gouv.fr" in str(url):
+        if offline and any(host in str(url) for host in ("data.education.gouv.fr", "calendrier.api.gouv.fr")):
             attempts.append(url)
             raise aiohttp.ClientConnectionError("Simulated ministry outage")
         return original(session, url, **kwargs)
@@ -45,9 +45,10 @@ async def start(folder, offline, attempts):
             entry = entries[0]
             assert entry.state == config_entries.ConfigEntryState.LOADED, entry.state
             data = entry.runtime_data.data
-            assert attempts and data["stale"] and data["zone"] == "Zone C", data
+            assert len(attempts) == 2 and data["stale"] and data["zone"] == "Zone C", data
             assert all(isinstance(data[key], bool) for key in (
-                "school_holidays", "school_holidays_tomorrow"
+                "school_holidays", "school_holidays_tomorrow", "school_bridge",
+                "school_bridge_tomorrow", "public_holiday", "public_holiday_tomorrow"
             ))
             print("Offline restart with stale cache succeeded", flush=True)
             return
@@ -63,7 +64,21 @@ async def start(folder, offline, attempts):
         entry = result["result"]
         assert entry.state == config_entries.ConfigEntryState.LOADED, entry.state
         assert entry.runtime_data.data["zone"] == "Zone C"
-        assert len(hass.states.async_all("binary_sensor")) >= 3
+        assert len(hass.states.async_all("binary_sensor")) >= 7
+        assert entry.runtime_data.public.synced
+        assert entry.runtime_data.data["stale"] is False
+        options = await hass.config_entries.options.async_init(entry.entry_id)
+        assert options["type"] == "form", options
+        for region in ("alsace_moselle", "metropole"):
+            result = await hass.config_entries.options.async_configure(
+                options["flow_id"], {"region": region}
+            )
+            assert result["type"] == "create_entry", result
+            await hass.async_block_till_done()
+            assert entry.runtime_data.region == region
+            assert entry.runtime_data.public.synced, region
+            if region == "alsace_moselle":
+                options = await hass.config_entries.options.async_init(entry.entry_id)
         assert len(hass.states.async_all("sensor")) >= 3
         assert await hass.config_entries.async_unload(entry.entry_id)
         print("Calendar setup and unload succeeded", flush=True)
@@ -80,10 +95,11 @@ def run():
         )
         command = [sys.executable, "-m", "tests.smoke", folder]
         subprocess.run(command + ["online"], check=True, timeout=90)
-        cache = root / ".storage" / (DOMAIN + ".calendar")
-        snapshot = json.loads(cache.read_text())
-        snapshot["data"]["synced"] = (datetime.now(UTC) - timedelta(days=4)).isoformat()
-        cache.write_text(json.dumps(snapshot))
+        for suffix in (".calendar", ".public.metropole"):
+            cache = root / ".storage" / (DOMAIN + suffix)
+            snapshot = json.loads(cache.read_text())
+            snapshot["data"]["synced"] = (datetime.now(UTC) - timedelta(days=4)).isoformat()
+            cache.write_text(json.dumps(snapshot))
         subprocess.run(command + ["offline"], check=True, timeout=90)
 
 

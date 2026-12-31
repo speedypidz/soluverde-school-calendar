@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-beta.2 — Unreleased
+
+- Add four binary sensors for public holidays and official school bridges today and tomorrow.
+- Choose standard or Alsace-Moselle holidays per profile, with a local Good Friday option.
+- Cache public holidays separately by territory and keep school data available during public API failures.
+- Add the SoluVerde SV mark and state-dependent entity icons.
+
 ## 1.0.0-beta.1 — 2026-12-31
 
 First preview for Home Assistant Core 2026.12.4 or later.

@@ -34,6 +34,18 @@
       },
       "stale": {
         "name": "Outdated data"
+      },
+      "public_holiday": {
+        "name": "Public holiday"
+      },
+      "public_holiday_tomorrow": {
+        "name": "Public holiday tomorrow"
+      },
+      "school_bridge": {
+        "name": "School bridge day"
+      },
+      "school_bridge_tomorrow": {
+        "name": "School bridge day tomorrow"
       }
     },
     "sensor": {
@@ -44,7 +56,29 @@
         "name": "School zone"
       },
       "last_sync": {
-        "name": "Last successful sync"
+        "name": "Last school calendar sync"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Public holidays",
+        "data": {
+          "region": "Holiday region"
+        },
+        "data_description": {
+          "region": "Required. For example, in Moselle choose the Alsace-Moselle option appropriate for the municipality."
+        }
+      }
+    }
+  },
+  "selector": {
+    "region": {
+      "options": {
+        "metropole": "Metropolitan France (standard)",
+        "alsace_moselle": "Alsace-Moselle including Good Friday",
+        "alsace_moselle_no_friday": "Alsace-Moselle excluding Good Friday"
       }
     }
   }

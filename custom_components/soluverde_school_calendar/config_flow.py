@@ -2,14 +2,42 @@
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.core import callback
+from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import DOMAIN
 from .coordinator import shared
+from .holidays import REGIONS, default_region
+
+
+class RegionOptions(config_entries.OptionsFlowWithReload):
+    """The academy alone cannot determine local holiday observance."""
+
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+        region = self.config_entry.options.get(
+            "region", default_region(self.config_entry.data["academy"])
+        )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema({
+                vol.Required("region", default=region): SelectSelector(
+                    SelectSelectorConfig(options=list(REGIONS), translation_key="region")
+                )
+            }),
+        )
+
 
 
 class SchoolFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return RegionOptions()
 
     async def async_step_user(self, user_input=None):
         source = shared(self.hass)

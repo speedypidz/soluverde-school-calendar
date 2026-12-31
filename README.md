@@ -7,11 +7,30 @@ automations when each student has class, including half days and exceptions.
 
 ## Development status
 
-Target version **1.0.0-beta.1** for Home Assistant Core **2026.12.4** or later.
+Preview **1.0.0-beta.2** for Home Assistant Core **2026.12.4** or later.
 This preview covers metropolitan zones A, B and C only. It reports official
 holiday dates, excluding bridges, from midnight in Paris up to but excluding
 the return date. Class hours and individual timetables are not implemented yet.
 Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
+
+## Upgrade from beta 1
+
+Replace only the integration folder, restart HA and keep existing entries. Each
+profile now has ten entities. Four new binary sensors report public holidays
+and official school bridges separately for today and tomorrow. A bridge with
+identical start and end timestamps covers one day. Longer intervals exclude
+the end date and may overlap public holidays. Neither changes the school
+holiday sensor used by Heating Manager.
+
+Under **Settings → Devices & services → SoluVerde – School Calendar → Configure**
+choose the holiday region. Strasbourg defaults to Alsace-Moselle with Good
+Friday. Other academies default to standard metropolitan holidays. For Moselle
+in Nancy-Metz, select Alsace-Moselle manually. Check local Good Friday coverage.
+
+The [government public holiday API](https://calendrier.api.gouv.fr/jours-feries/)
+has a separate daily cache per region. If unavailable without cache, only the
+public holiday sensors become unavailable. The stale diagnostic covers both
+feeds. The timestamp tracks the education feed only.
 
 ## Manual installation
 
@@ -19,7 +38,7 @@ Source data comes from the [French Ministry of Education](https://www.data.gouv.
    your HA configuration directory. Restart Home Assistant.
 2. Open **Settings → Devices & services → Add integration → SoluVerde – School Calendar**.
 3. Enter a unique profile name and choose an academy. Repeat for another profile.
-4. Check the academy, zone, both holiday indicators and the two diagnostics.
+4. Check the academy, zone, six binary calendar indicators and the two diagnostics.
    Keep production automations disconnected while testing.
 
 The first setup requires internet access. Profiles share one daily export
