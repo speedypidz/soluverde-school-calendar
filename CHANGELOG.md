@@ -1,8 +1,26 @@
 # Changelog
 
-## 1.0.0-beta.1 — Unreleased
+## 1.0.0-beta.1 — 2026-12-31
 
-- Select an academy in zone A, B or C through the English or French setup form.
-- Check today's and tomorrow's school holidays independently.
-- Share validated data across profiles and reuse the last valid snapshot offline.
-- Report the academy, zone, last successful sync and stale data.
+First preview for Home Assistant Core 2026.12.4 or later.
+
+### Added
+
+- Configure independent profiles in English or French. Select an academy in metropolitan France (zones A, B or C) to detect its school zone.
+- Check school holidays today and tomorrow with separate binary sensors. Both use Paris calendar dates and exclude the day classes resume.
+- Share one daily download from the French Ministry of Education across profiles. After a restart or an outage, reuse the last valid snapshot. Dates outside known coverage stay unavailable.
+- Display the academy, school zone and last successful sync. Flag data as stale after 72 hours without a successful sync.
+
+### Validation
+
+- [GitHub Actions](https://github.com/speedypidz/soluverde-school-calendar/actions/runs/52995760065) passed all nine unit tests and the Home Assistant Core 2026.12.4 integration test. The latter used the live ministry API, then restarted with a four-day-old cache and a simulated API outage.
+- A manual installation on a separate Home Assistant instance confirmed the expected academy, zone, both holiday indicators and both diagnostic entities.
+
+### Known limitations
+
+- Coverage is limited to complete school years in zones A, B and C. Corsica and overseas territories are outside this preview.
+- Holiday dates do not account for individual timetables, class hours or personal exceptions. There is no native calendar entity yet.
+
+### Planned for beta 2
+
+- Add separate indicators for territorial public holidays and official school bridge days.
