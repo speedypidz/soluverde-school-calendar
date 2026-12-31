@@ -12,14 +12,15 @@ from homeassistant import config_entries
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import callback
 
-DOMAIN = 'soluverde_school_calendar'
+DOMAIN = 'school_probe'
 
 
 async def async_setup(hass, config):
     async def check(event):
+        print("Starting calendar setup", flush=True)
         try:
             result = await hass.config_entries.flow.async_init(
-                DOMAIN, context={"source": config_entries.SOURCE_USER}
+                "soluverde_school_calendar", context={"source": config_entries.SOURCE_USER}
             )
             assert result["type"] == "form", result
             result = await hass.config_entries.flow.async_configure(
@@ -33,9 +34,13 @@ async def async_setup(hass, config):
             assert len(hass.states.async_all("sensor")) >= 3
             assert await hass.config_entries.async_unload(entry.entry_id)
         except Exception:
-            hass.async_create_task(hass.async_stop(1))
+            import traceback
+            traceback.print_exc()
+            hass.loop.create_task(hass.async_stop(1))
             raise
-        hass.async_create_task(hass.async_stop())
+        from pathlib import Path
+        await hass.async_add_executor_job(Path(hass.config.path("passed")).touch)
+        hass.loop.create_task(hass.async_stop())
 
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, check)
     return True
@@ -56,8 +61,11 @@ def run():
         (root / "configuration.yaml").write_text(
             "homeassistant:\n  time_zone: Europe/Paris\nschool_probe:\n"
         )
-        subprocess.run([sys.executable, "-m", "homeassistant", "-c", folder],
-                       check=True, timeout=180)
+        subprocess.run(
+            [sys.executable, "-m", "homeassistant", "-c", folder, "--debug", "--skip-pip"],
+            timeout=90, check=True,
+        )
+        assert (root / "passed").exists()
 
 
 if __name__ == "__main__":
