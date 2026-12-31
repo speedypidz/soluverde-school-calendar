@@ -2,6 +2,8 @@
 
 [English](README.md) · Français
 
+> SoluVerde a développé cette intégration avec l’aide de ChatGPT pour la conception, le code, les tests et la documentation.
+
 Cette intégration Home Assistant permettra aux automatisations de savoir
 quand chaque élève a cours, y compris les demi-journées et les exceptions.
 
