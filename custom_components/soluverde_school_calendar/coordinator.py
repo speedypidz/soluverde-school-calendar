@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 import logging
 from zoneinfo import ZoneInfo
 
@@ -16,8 +17,8 @@ from .const import DOMAIN, URL
 from .school_engine import local_date, lookup, parse
 from .holidays import bridge_index, default_region, public_state, territory
 from .public_data import PublicData
-from .exceptions import decode, next_exception
-from .timetable import DAYS, Rotation, day_events, next_boundary, parse_day, period_for, project
+from .exceptions import decode
+from .timetable import DAYS, Rotation, build_day, day_events, next_exception, parse_day, period_for, project
 
 _LOGGER = logging.getLogger(__name__)
 PARIS = ZoneInfo("Europe/Paris")
@@ -133,14 +134,17 @@ class CalendarCoordinator(DataUpdateCoordinator):
             self.versions.append({**record, "academy": academy, "region": region,
                                   "week": week, "other": other, "public": self.calendars[area]})
         self.rotations = {}
-        self.store = Store(hass, 1, DOMAIN + ".exceptions." + entry.entry_id)
+        self.store = Store(hass, 1, DOMAIN + ".calendar_overrides." + entry.entry_id)
         self.rows = {}
         self.events = []
+        self._revision = None
+        self.day = lru_cache(maxsize=400)(self._build_day)
         self.edit_lock = asyncio.Lock()
 
     def set_rows(self, rows):
-        events = [decode(row) for row in rows.values()]
+        events = [dict(decode(row), uid=uid) for uid, row in rows.items()]
         self.rows, self.events = rows, events
+        self.day.cache_clear()
 
     def record(self, day):
         return period_for(self.versions, day)[0]
@@ -174,66 +178,59 @@ class CalendarCoordinator(DataUpdateCoordinator):
             self.rotations[key] = Rotation(date.fromisoformat(key[1]), holiday)
         return self.rotations[key]
 
-    def schedule_for(self, day):
+    def _build_day(self, day):
         record, valid = period_for(self.versions, day)
-        if not valid:
-            return ((),) * 7, self.closure, None, ()
-        return record["week"], self.closure, self.rotation(day), record["other"]
-
-    def week_label(self, day):
-        if not period_for(self.versions, day)[1]:
-            return None
-        cycle = self.rotation(day)
-        return cycle.label(day) if cycle else "fixed"
-
-    def official(self, day):
-        record = self.record(day)
         academy = record["academy"]
         zone, holiday = lookup(self.source.index, academy, day)
-        public = public_state(record["public"].index, record["region"], day)
-        bridge = (academy, day) in self.source.bridges
-        return zone, holiday, public, bridge
-
-    def closure(self, day):
-        _, holiday, public, bridge = self.official(day)
-        if holiday:
-            return "school_holiday"
-        if public:
-            return "public_holiday"
-        if bridge:
-            return "school_bridge"
-        if holiday is None or public is None:
-            return None
-        return "school_day"
+        index = record["public"].index
+        public = public_state(index, record["region"], day)
+        cycle = self.rotation(day) if valid else None
+        label = cycle.label(day) if cycle else ("fixed" if valid else None)
+        weekly = ()
+        if valid:
+            weekday = day.weekday()
+            weekly = record["week"][weekday]
+            if label == "B":
+                weekly = record["other"][weekday]
+            elif label is None and weekly != record["other"][weekday]:
+                weekly = None
+        return build_day(
+            day, PARIS, weekly, day_events(self.events, day), zone=zone,
+            holiday=holiday, public=public, bridge=(academy, day) in self.source.bridges,
+            public_name=index[day.year][day] if public else "", label=label,
+        )
 
     def snapshot(self):
         now = dt_util.utcnow().astimezone(PARIS)
         today = now.date()
-        cutoff = dt_util.utcnow() - timedelta(hours=72)
-        self.rotations.clear()
-        next_day = today + timedelta(days=1)
-        zone, current, public, bridge = self.official(today)
-        _, tomorrow, public_next, bridge_next = self.official(next_day)
+        cutoff = now - timedelta(hours=72)
+        revision = (self.source.synced, *(c.synced for c in self.calendars.values()))
+        if revision != self._revision:
+            self.rotations.clear()
+            self.day.cache_clear()
+            self._revision = revision
+        current = self.day(today)
+        tomorrow = self.day(today + timedelta(days=1))
         configured = any((any(r["week"]) or any(r["other"]))
                          and r.get("valid_until", "9999-12-31") >= today.isoformat()
-                         for r in self.versions)
-        changes = day_events(self.events, today)
-        next_date, next_reason = next_exception(self.events, today)
-        return {**project(now, ((),) * 7, self.closure, events=self.events,
-                          schedule=self.schedule_for, configured=configured),
-                "current_week": self.week_label(today),
-                "next_week": self.week_label(today + timedelta(days=7)),
-                "exception_today": bool(changes),
-                "exception_tomorrow": bool(day_events(self.events, next_day)),
-                "exception_reason": " / ".join(e["reason"] for e in changes)[:255] or None,
+                         for r in self.versions) or any(e["until"] > today for e in self.events)
+        next_date, next_reason = next_exception(self.events, today, self.day)
+        return {**project(now, self.day, configured),
+                "current_week": current.label,
+                "next_week": self.day(today + timedelta(days=7)).label,
+                "exception_today": bool(current.exceptions),
+                "exception_tomorrow": bool(tomorrow.exceptions),
+                "exception_reason": " / ".join(dict.fromkeys(e.title for e in current.exceptions))[:255] or None,
                 "next_exception": next_date,
                 "next_exception_reason": next_reason,
-                "public_holiday": public,
-                "public_holiday_tomorrow": public_next,
-                "school_bridge": None if current is None else bridge,
-                "school_bridge_tomorrow": None if tomorrow is None else bridge_next,
-                "academy": self.academy, "zone": zone, "school_holidays": current,
-                "school_holidays_tomorrow": tomorrow, "last_sync": self.source.synced,
+                "public_holiday": current.status("public"),
+                "public_holiday_tomorrow": tomorrow.status("public"),
+                "school_bridge": current.status("bridge"),
+                "school_bridge_tomorrow": tomorrow.status("bridge"),
+                "academy": self.academy, "zone": current.zone,
+                "school_holidays": current.status("holiday"),
+                "school_holidays_tomorrow": tomorrow.status("holiday"),
+                "last_sync": self.source.synced,
                 "public_last_sync": self.public.synced,
                 "stale": self.source.synced is None or self.source.synced <= cutoff,
                 "public_stale": self.public.synced is None or self.public.synced <= cutoff}
@@ -254,17 +251,17 @@ class CalendarCoordinator(DataUpdateCoordinator):
         await self.source.refresh()
         for calendar in self.calendars.values():
             await calendar.refresh(self.source.today())
-        self.rotations.clear()
+        data = self.snapshot()
         if self.cancel_boundary:
             self.schedule()
-        return self.snapshot()
+        return data
 
     def schedule(self):
         self.source.profiles.add(self)
         if self.cancel_boundary:
             self.cancel_boundary()
         now = dt_util.utcnow().astimezone(PARIS)
-        boundary = next_boundary(now, *self.schedule_for(now.date()), self.events)
+        boundary = self.day(now.date()).next_boundary(now)
         self.cancel_boundary = async_track_point_in_time(self.hass, self.on_boundary, boundary)
 
     async def on_boundary(self, now):

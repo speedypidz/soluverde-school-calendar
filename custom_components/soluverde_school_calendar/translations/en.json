@@ -203,7 +203,7 @@
       }
     },
     "calendar": {
-      "exceptions": {
+      "school_calendar": {
         "name": "School calendar"
       }
     }
@@ -297,6 +297,9 @@
     },
     "same_day": {
       "message": "Keep the class on the same day. To move it, cancel it and add a new class."
+    },
+    "same_half": {
+      "message": "Keep the event in its half-day. To move it across noon, cancel it and add a new class."
     }
   },
   "selector": {
@@ -312,12 +315,19 @@
         "replace": "Replace",
         "cancel": "Cancel"
       }
+    },
+    "part": {
+      "options": {
+        "day": "Full day",
+        "morning": "Morning",
+        "afternoon": "Afternoon"
+      }
     }
   },
   "services": {
     "add_exception": {
       "name": "Add school exception",
-      "description": "Cancel classes for one or more days, replace daily hours or add a period.",
+      "description": "Cancel a day or half-day, replace the affected hours or add a class.",
       "fields": {
         "reason": {
           "name": "Reason"
@@ -336,6 +346,10 @@
         },
         "end": {
           "name": "End time"
+        },
+        "part": {
+          "name": "Period to cancel",
+          "description": "Morning or afternoon for a single date without times."
         }
       }
     },

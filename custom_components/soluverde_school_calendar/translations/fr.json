@@ -203,7 +203,7 @@
       }
     },
     "calendar": {
-      "exceptions": {
+      "school_calendar": {
         "name": "Calendrier scolaire"
       }
     }
@@ -297,6 +297,9 @@
     },
     "same_day": {
       "message": "Gardez le cours à la même date. Pour le déplacer, annulez-le et ajoutez un nouveau cours."
+    },
+    "same_half": {
+      "message": "Gardez le créneau dans sa demi-journée. Pour le déplacer de l’autre côté de midi, annulez-le puis ajoutez un cours."
     }
   },
   "selector": {
@@ -312,12 +315,19 @@
         "replace": "Remplacer",
         "cancel": "Annuler"
       }
+    },
+    "part": {
+      "options": {
+        "day": "Journée entière",
+        "morning": "Matin",
+        "afternoon": "Après-midi"
+      }
     }
   },
   "services": {
     "add_exception": {
       "name": "Ajouter une exception scolaire",
-      "description": "Annulez les cours sur un ou plusieurs jours, remplacez les horaires ou ajoutez un créneau.",
+      "description": "Annulez une journée ou une demi-journée, remplacez les horaires concernés ou ajoutez un créneau.",
       "fields": {
         "reason": {
           "name": "Motif"
@@ -336,6 +346,10 @@
         },
         "end": {
           "name": "Fin"
+        },
+        "part": {
+          "name": "Période à annuler",
+          "description": "Matin ou après-midi pour une seule date sans heures."
         }
       }
     },

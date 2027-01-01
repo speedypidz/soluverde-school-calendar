@@ -7,8 +7,9 @@ import unittest
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "custom_components" /
                     "soluverde_school_calendar"))
-from exceptions import PARIS, decode, next_exception
-from timetable import period_for, save_period, Rotation, next_boundary, parse_day, project
+from exceptions import PARIS, decode
+from timetable import next_exception as upcoming
+from timetable import period_for, save_period, Rotation, build_day, day_events, parse_day, project as forecast
 
 NOW = datetime(2027, 1, 4, 8, 30, tzinfo=PARIS)
 A = (parse_day("08:00-10:00"),) + ((),) * 6
@@ -18,6 +19,22 @@ B = ((), parse_day("09:00-11:00")) + ((),) * 5
 def event(title="Trip", start="11:00", end="14:00"):
     return decode({"summary": title, "all_day": False,
                    "start": f"2027-01-04T{start}:00+01:00", "end": f"2027-01-04T{end}:00+01:00"})
+
+
+def daily(day, week, closure=lambda _: "school_day", rotation=None, week_b=(), events=()):
+    label = rotation.label(day) if rotation else "fixed"
+    weekly = (week_b if label == "B" else week)[day.weekday()]
+    changes = [dict(e, uid=str(i)) for i, e in enumerate(day_events(events, day))]
+    return build_day(day, PARIS, weekly, changes, label=label,
+                     holiday=closure(day) == "school_holiday", public=closure(day) == "public_holiday")
+
+
+def next_exception(events, today):
+    return upcoming(events, today, lambda day: daily(day, A, events=events))
+
+
+def project(now, *args, **kwargs):
+    return forecast(now, lambda day: daily(day, *args, **kwargs), True)
 
 
 class RotationTests(unittest.TestCase):
@@ -61,7 +78,7 @@ class RotationTests(unittest.TestCase):
         data = project(NOW, A, lambda _: "school_day", events=[extra])
         self.assertTrue(data["in_class"])
         self.assertEqual(data["next_end"].hour, 14)
-        self.assertEqual(next_boundary(NOW, A, events=[extra]).hour, 9)
+        self.assertEqual(daily(NOW.date(), A, events=[extra]).next_boundary(NOW).hour, 9)
 
     def test_extra_on_closed_day(self):
         data = project(NOW, A, lambda _: "school_holiday", events=[event("+ Trip")])
@@ -100,7 +117,7 @@ class RotationTests(unittest.TestCase):
 
     def test_no_classes_outside_dates_and_forecast(self):
         schedule = lambda day: (A if day > NOW.date() else ((),)*7, lambda _: "school_day", None, ())
-        result = project(NOW, A, lambda _: None, schedule=schedule)
+        result = forecast(NOW, lambda day: daily(day, *schedule(day)), True)
         self.assertFalse(result["school_today"])
         self.assertEqual(result["next_school_day"], date(2027, 1, 11))
 

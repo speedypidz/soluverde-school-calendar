@@ -24,6 +24,7 @@ async def async_setup(hass, config):
             vol.Required("day"): cv.date,
             vol.Optional("last_day"): cv.date,
             vol.Optional("mode", default="cancel"): vol.In(["cancel", "replace", "add"]),
+            vol.Optional("part", default="day"): vol.In(["day", "morning", "afternoon"]),
             vol.Optional("start"): cv.time,
             vol.Optional("end"): cv.time,
         },
@@ -38,7 +39,7 @@ async def async_setup(hass, config):
 
 
 async def async_remove_entry(hass, entry):
-    await Store(hass, 1, DOMAIN + ".exceptions." + entry.entry_id).async_remove()
+    await Store(hass, 1, DOMAIN + ".calendar_overrides." + entry.entry_id).async_remove()
 
 
 async def async_setup_entry(hass, entry):

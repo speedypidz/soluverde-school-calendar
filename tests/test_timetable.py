@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" /
                        "soluverde_school_calendar"))
-from timetable import next_boundary, parse_day, project
+from timetable import build_day, parse_day, project
 
 PARIS = ZoneInfo("Europe/Paris")
 MONDAY = datetime(2027, 1, 4, 8, 30, tzinfo=PARIS)
@@ -18,7 +18,12 @@ WEEK = (FULL, FULL, (), FULL, FULL, (), ())
 
 class TimetableTests(unittest.TestCase):
     def at(self, now, week=WEEK, exceptions=None):
-        return project(now, week, lambda d: (exceptions or {}).get(d, "school_day"))
+        def daily(day):
+            closure = (exceptions or {}).get(day, "school_day")
+            return build_day(day, PARIS, week[day.weekday()], [],
+                             holiday=None if closure is None else closure == "school_holiday",
+                             public=closure == "public_holiday", bridge=closure == "school_bridge")
+        return project(now, daily, any(week))
 
     def test_invalid(self):
         for value in ("08:00", "09:00-09:00", "10:00-08:00", "09:00-24:00",
@@ -34,14 +39,14 @@ class TimetableTests(unittest.TestCase):
         self.assertTrue(data["school_today"] and data["school_tomorrow"] and data["in_class"])
         self.assertEqual(data["next_start"], MONDAY + timedelta(hours=5))
         self.assertEqual(data["next_end"], MONDAY + timedelta(hours=3))
-        self.assertEqual(next_boundary(MONDAY, WEEK), data["next_end"])
+        self.assertEqual(build_day(MONDAY.date(), PARIS, FULL, []).next_boundary(MONDAY), data["next_end"])
 
     def test_lunch(self):
         now = MONDAY + timedelta(hours=3)
         data = self.at(now)
         self.assertFalse(data["in_class"])
         self.assertTrue(data["school_morning"] and data["school_afternoon"])
-        self.assertEqual(next_boundary(now, WEEK), MONDAY + timedelta(hours=5))
+        self.assertEqual(build_day(now.date(), PARIS, FULL, []).next_boundary(now), MONDAY + timedelta(hours=5))
         self.assertEqual(data["next_end"], MONDAY + timedelta(hours=8))
 
     def test_half_day(self):
@@ -78,3 +83,32 @@ class TimetableTests(unittest.TestCase):
         friday = datetime(2027, 3, 26, 17, tzinfo=PARIS)
         start = self.at(friday)["next_start"]
         self.assertEqual(start.isoformat(), "2027-03-29T08:30:00+02:00")
+
+    def test_continuous_day_has_two_independent_events(self):
+        day = MONDAY.date()
+        weekly = parse_day("08:25-16:35")
+        daily = lambda d: build_day(d, PARIS, weekly, [])
+        morning, afternoon = daily(day).events
+        self.assertNotEqual(morning.uid, afternoon.uid)
+        self.assertEqual(morning.end, afternoon.start)
+        self.assertEqual(morning.end.hour, 12)
+        self.assertEqual(daily(day).next_boundary(MONDAY), morning.end)
+        for now in (MONDAY, morning.end):
+            data = project(now, daily, True)
+            self.assertTrue(data["in_class"])
+            self.assertEqual(data["next_end"], afternoon.end)
+            self.assertEqual(data["next_start"].date(), day + timedelta(days=1))
+        for part, kept in (("morning", afternoon), ("afternoon", morning)):
+            change = dict(mode="cancel", part=part, first=day, until=day + timedelta(days=1),
+                          uid="abc", reason="Absent")
+            slot = build_day(day, PARIS, weekly, [change])
+            self.assertEqual(slot.periods, ((kept.start, kept.end),))
+            self.assertIn(kept, slot.events)
+            self.assertEqual(slot.exceptions[0].title, "Absent")
+
+    def test_markers_are_visible_independently_of_attendance(self):
+        slot = build_day(MONDAY.date(), PARIS, FULL, [], holiday=True, public=True)
+        self.assertEqual(slot.periods, ())
+        self.assertTrue(slot.status("public") and slot.status("holiday"))
+        self.assertFalse(any(e.visible({"show_public": False, "show_holidays": False})
+                             for e in slot.events))
