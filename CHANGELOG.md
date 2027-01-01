@@ -1,6 +1,18 @@
 # Changelog
 
-## 1.0.0-beta.2 — Unreleased
+## 1.0.0-beta.3 — Unreleased
+
+- Collect the calendar name separately so setup and options share the same timetable fields and examples.
+- Ask whether the school closes on Good Friday in a separate step, without a default for new profiles.
+- Show titled guidance and three timetable examples in both setup and options, in English and French.
+- Pick daily presets or enter custom hours without copying text from the description.
+- Enter the optional weekly timetable directly during setup or edit it later alongside the academy. Detect public holidays per profile.
+- Ask for the department only for Nancy-Metz and confirm Good Friday only for Moselle or Strasbourg.
+- Configure weekly periods per profile. Existing calendars keep their settings.
+- Add five attendance indicators, next school date, next start and end times and a translated reason for days without class.
+- Recompute locally at Paris midnight and at every scheduled start and end.
+
+## 1.0.0-beta.2
 
 - Add four binary sensors for public holidays and official school bridges today and tomorrow.
 - Choose standard or Alsace-Moselle holidays per profile, with a local Good Friday option.

@@ -8,6 +8,7 @@ import sys
 from unittest.mock import patch
 
 import aiohttp
+from probatio.error import MultipleInvalid
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -15,6 +16,7 @@ from tempfile import TemporaryDirectory
 from homeassistant import bootstrap, config_entries, runner
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
 
 
 DOMAIN = "soluverde_school_calendar"
@@ -26,10 +28,10 @@ def check_icons(hass, entry):
     coordinator = entry.runtime_data
     snapshot = coordinator.data
     specs = coordinator.entity_icons
-    assert len(specs) == 14, specs
+    assert len(specs) == 23, specs
     for value in (False, True):
         overrides = {key: value for key, spec in specs.items() if "state" in spec}
-        assert len(overrides) == 8
+        assert len(overrides) == 13
         coordinator.async_set_updated_data({**snapshot, **overrides})
         for key, spec in specs.items():
             domain = "binary_sensor" if key in overrides else "sensor"
@@ -40,7 +42,7 @@ def check_icons(hass, entry):
             expected = spec["state"]["on"] if key in overrides and value else spec["default"]
             assert state.attributes.get("icon") == expected, (key, state, expected)
     coordinator.async_set_updated_data(snapshot)
-    print("All 14 entity icons verified for both states", flush=True)
+    print("All 23 entity icons verified for both states", flush=True)
 
 
 async def check_buttons(hass, entry, attempts, offline):
@@ -103,6 +105,7 @@ async def start(folder, offline, attempts):
                 "school_bridge_tomorrow", "public_holiday", "public_holiday_tomorrow"
             ))
             assert data["public_stale"] is False
+            assert len(entry.runtime_data.week[0]) == 2 and not entry.runtime_data.week[2]
             await check_buttons(hass, entry, attempts, offline)
             print("Offline restart with stale cache succeeded", flush=True)
             return
@@ -111,9 +114,35 @@ async def start(folder, offline, attempts):
             "soluverde_school_calendar", context={"source": config_entries.SOURCE_USER}
         )
         assert result["type"] == "form", result
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"name": "Alex", "academy": "Paris"}
+        assert set(map(str, result["data_schema"].schema)) == {"name"}
+        flow = hass.config_entries.flow
+        result = await flow.async_configure(result["flow_id"], {"name": "Alex"})
+        assert result["step_id"] == "timetable"
+        assert not hass.config_entries.async_entries(DOMAIN)
+        for lang, monday in (("en", "Monday"), ("fr", "Lundi")):
+            for category, step in (("config", "timetable"), ("options", "init")):
+                labels = await async_get_translations(hass, lang, category, [DOMAIN])
+                prefix = f"component.{DOMAIN}.{category}.step.{step}"
+                assert labels[f"{prefix}.data.monday"] == monday
+                assert "08:25-11:35, 13:25-16:35" in labels[f"{prefix}.data_description.academy"]
+        result_fields = list(map(str, result["data_schema"].schema))
+        assert result_fields[0] == "academy" and "name" not in result_fields
+        setup_fields = set(result_fields)
+        initial = {"academy": "Paris",
+                   "monday": "08:25-11:35, 13:25-16:35", "wednesday": "08:25-11:35"}
+        for day in setup_fields - {"academy"}:
+            selector = result["data_schema"].schema[day]
+            assert selector.config["custom_value"]
+            assert initial["monday"] in selector.config["options"]
+            assert selector("09:10-12:15") == "09:10-12:15"
+        invalid = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**initial, "monday": "11:35-08:25"}
         )
+        assert invalid["errors"] == {"monday": "invalid_period"}, invalid
+        suggested = {str(k): k.description["suggested_value"]
+                     for k in invalid["data_schema"].schema if k.description}
+        assert suggested["wednesday"] == initial["wednesday"]
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], initial)
         assert result["type"] == "create_entry", result
         entry = result["result"]
         assert entry.state == config_entries.ConfigEntryState.LOADED, entry.state
@@ -121,7 +150,9 @@ async def start(folder, offline, attempts):
         assert len(hass.states.async_all("binary_sensor")) >= 7
         assert entry.runtime_data.public.synced
         assert entry.runtime_data.data["stale"] is False
-        check_icons(hass, entry)
+        assert entry.options["monday"] == initial["monday"]
+        assert [len(day) for day in entry.runtime_data.week] == [2, 0, 1, 0, 0, 0, 0]
+        assert isinstance(entry.runtime_data.data["school_today"], bool)
         await check_buttons(hass, entry, attempts, offline)
         coordinator = entry.runtime_data
         with patch.object(coordinator.public, "synced", None):
@@ -130,17 +161,93 @@ async def start(folder, offline, attempts):
             assert data["public_last_sync"] is None
         options = await hass.config_entries.options.async_init(entry.entry_id)
         assert options["type"] == "form", options
-        for region in ("alsace_moselle", "metropole"):
-            result = await hass.config_entries.options.async_configure(
-                options["flow_id"], {"region": region}
-            )
+        assert result_fields == list(map(str, options["data_schema"].schema))
+        configure = hass.config_entries.options.async_configure
+        cleared = await configure(options["flow_id"], {"academy": "Paris"})
+        assert cleared["type"] == "create_entry", cleared
+        await hass.async_block_till_done()
+        assert entry.runtime_data.data["school_today"] is None
+        options = await hass.config_entries.options.async_init(entry.entry_id)
+        assert options["step_id"] == "init"
+        assert set(map(str, options["data_schema"].schema)) == {
+            "academy", "monday", "tuesday", "wednesday", "thursday",
+            "friday", "saturday", "sunday",
+        }
+        invalid = await configure(options["flow_id"], {
+            "academy": "Paris", "monday": "08:00-11:30, 11:00-12:00",
+        })
+        assert invalid["errors"] == {"monday": "invalid_period"}, invalid
+        week = {"monday": "08:30-11:30, 13:30-16:30", "friday": "09:00-12:00"}
+        for academy, region in (("Nancy-Metz", "alsace_moselle_no_friday"),
+                                ("Paris", "metropole")):
+            values = {"academy": academy, **week}
+            result = await configure(options["flow_id"], values)
+            if academy == "Nancy-Metz":
+                assert result["step_id"] == "department"
+                result = await configure(options["flow_id"], {"department": "57"})
+                assert result["step_id"] == "good_friday"
+                assert entry.runtime_data.academy == "Paris"
+                result = await configure(options["flow_id"], {"good_friday": "open"})
             assert result["type"] == "create_entry", result
             await hass.async_block_till_done()
+            assert entry.runtime_data.academy == academy
             assert entry.runtime_data.region == region
             assert entry.runtime_data.public.synced, region
-            if region == "alsace_moselle":
+            if academy == "Nancy-Metz":
                 options = await hass.config_entries.options.async_init(entry.entry_id)
-        assert len(hass.states.async_all("sensor")) >= 3
+                previous = {str(k): k.description["suggested_value"]
+                            for k in options["data_schema"].schema if k.description}
+                assert previous["friday"] == week["friday"]
+                assert week["friday"] in options["data_schema"].schema["monday"].config["options"]
+                assert entry.options["department"] == "57"
+        assert "department" not in entry.options
+        flow = hass.config_entries.flow
+        local = await flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+        local = await flow.async_configure(local["flow_id"], {"name": "alex"})
+        assert local["errors"] == {"name": "duplicate_name"}
+        local = await flow.async_configure(local["flow_id"], {"name": "Test"})
+        assert local["step_id"] == "timetable"
+        local = await flow.async_configure(local["flow_id"], {
+            "academy": "Strasbourg", **week,
+        })
+        assert local["step_id"] == "good_friday"
+        assert set(map(str, local["data_schema"].schema)) == {"good_friday"}
+        try:
+            local["data_schema"]({})
+        except MultipleInvalid as exc:
+            assert "good_friday" in str(exc)
+        else:
+            raise AssertionError("Good Friday must be explicitly selected")
+        assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+        local = await flow.async_configure(local["flow_id"], {"good_friday": "closed"})
+        second = local["result"]
+        assert second.runtime_data.region == "alsace_moselle"
+        assert second.options["monday"] == week["monday"]
+        edit = await hass.config_entries.options.async_init(second.entry_id)
+        confirm = await configure(edit["flow_id"], {"academy": "Strasbourg", **week})
+        assert confirm["step_id"] == "good_friday"
+        assert second.runtime_data.region == "alsace_moselle"
+        await configure(edit["flow_id"], {"good_friday": "open"})
+        await hass.async_block_till_done()
+        assert second.runtime_data.region == "alsace_moselle_no_friday"
+        assert second.options["friday"] == week["friday"]
+        assert entry.runtime_data.region == "metropole"
+        await hass.config_entries.async_remove(second.entry_id)
+        print("Weekly timetable and local holiday options verified", flush=True)
+        check_icons(hass, entry)
+        coordinator = entry.runtime_data
+        assert len(coordinator.week[0]) == 2 and not coordinator.week[2]
+        with patch.object(type(coordinator), "closure", return_value="school_day"):
+            with patch("homeassistant.util.dt.utcnow", return_value=datetime(2027, 1, 4, 8, tzinfo=UTC)):
+                data = coordinator.snapshot()
+            assert data["in_class"] and not data["school_tomorrow"]
+            assert data["next_school_day"].isoformat() == "2027-01-08"
+            coordinator.async_set_updated_data(data)
+            registry = er.async_get(hass)
+            for key in ("next_school_day", "next_start", "next_end", "absence_reason"):
+                entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_{key}")
+                assert hass.states.get(entity_id).state not in ("unknown", "unavailable")
+        print("Timetable options and class states verified", flush=True)
         assert await hass.config_entries.async_unload(entry.entry_id)
         print("Calendar setup and unload succeeded", flush=True)
     finally:

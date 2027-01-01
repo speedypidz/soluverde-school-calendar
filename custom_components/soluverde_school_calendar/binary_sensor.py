@@ -4,6 +4,7 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.const import EntityCategory
 
 from .entity import SchoolEntity
+from .timetable import FLAGS
 
 PARALLEL_UPDATES = 0
 
@@ -12,7 +13,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(SchoolBinarySensor(entry, key) for key in (
         "school_holidays", "school_holidays_tomorrow", "stale", "public_stale",
         "public_holiday", "public_holiday_tomorrow",
-        "school_bridge", "school_bridge_tomorrow",
+        "school_bridge", "school_bridge_tomorrow", *FLAGS,
     ))
 
 

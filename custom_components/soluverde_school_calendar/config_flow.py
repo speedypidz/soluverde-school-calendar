@@ -7,39 +7,147 @@ from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import DOMAIN
+from .timetable import DAYS, parse_day
 from .coordinator import shared
-from .holidays import REGIONS, default_region
+from .holidays import DEPARTMENTS, local_fields, location_options, profile_location
 
 
-class RegionOptions(config_entries.OptionsFlowWithReload):
-    """The academy alone cannot determine local holiday observance."""
+EXAMPLES = (
+    "08:25-11:35, 13:25-16:35",
+    "08:25-11:35",
+    "13:25-16:35",
+    "08:25-16:35",
+)
+
+
+def profile_fields(names, values):
+    fields = {vol.Required("academy"): vol.In(names)}
+    choices = list(EXAMPLES)
+    for day in DAYS:
+        value = values.get(day, "").strip()
+        if value and value not in choices:
+            try:
+                parse_day(value)
+            except ValueError:
+                continue
+            choices.append(value)
+    for day in DAYS:
+        fields[vol.Optional(day)] = SelectSelector(
+            SelectSelectorConfig(options=choices, custom_value=True, sort=False)
+        )
+    return fields
+
+
+class LocalHolidaySteps:
+    """Retain the validated profile until all local questions are answered."""
+
+    async def _profile(self, values, errors, previous=None):
+        self._pending = {"academy": values["academy"]}
+        self._previous = previous or {}
+        self._week = {}
+        for day in DAYS:
+            value = values.get(day, "").strip()
+            try:
+                if parse_day(value):
+                    self._week[day] = value
+            except ValueError:
+                errors[day] = "invalid_period"
+        if errors:
+            return None
+        nancy, local = local_fields(values["academy"])
+        if nancy:
+            return await self.async_step_department()
+        if local:
+            return await self.async_step_good_friday()
+        return self._finish()
+
+    async def async_step_department(self, user_input=None):
+        if user_input is None:
+            schema = vol.Schema({vol.Required("department"): vol.In(DEPARTMENTS)})
+            return self.async_show_form(
+                step_id="department",
+                data_schema=self.add_suggested_values_to_schema(schema, self._previous),
+            )
+        self._pending["department"] = user_input["department"]
+        if local_fields(**self._pending)[1]:
+            return await self.async_step_good_friday()
+        return self._finish()
+
+    async def async_step_good_friday(self, user_input=None):
+        if user_input is None or user_input.get("good_friday") not in ("open", "closed"):
+            selector = SelectSelector(SelectSelectorConfig(
+                options=["closed", "open"], mode="list", translation_key="good_friday",
+            ))
+            schema = vol.Schema({vol.Required("good_friday"): selector})
+            if ("good_friday" in self._previous
+                    and self._pending["academy"] == self._previous["academy"]):
+                choice = "closed" if self._previous["good_friday"] else "open"
+                schema = self.add_suggested_values_to_schema(schema, {"good_friday": choice})
+            return self.async_show_form(step_id="good_friday", data_schema=schema)
+        self._pending["good_friday"] = user_input["good_friday"] == "closed"
+        return self._finish()
+
+    def _finish(self):
+        options = location_options(self._pending)
+        assert options is not None
+        return self._save_profile({**options, **self._week})
+
+
+class TimetableOptions(LocalHolidaySteps, config_entries.OptionsFlowWithReload):
+    """Edit a whole profile without replacing its entry or entity IDs."""
+
+    def _save_profile(self, options):
+        return self.async_create_entry(title="", data=options)
 
     async def async_step_init(self, user_input=None):
+        entry = self.config_entry
+        source = shared(self.hass)
+        previous = profile_location(entry.data, entry.options)
+        names = sorted(set(source.choices(source.index)) | {previous["academy"]})
+        values = {**entry.options, **previous} if user_input is None else user_input
+        errors = {}
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
-        region = self.config_entry.options.get(
-            "region", default_region(self.config_entry.data["academy"])
-        )
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema({
-                vol.Required("region", default=region): SelectSelector(
-                    SelectSelectorConfig(options=list(REGIONS), translation_key="region")
-                )
-            }),
-        )
+            result = await self._profile(values, errors, previous)
+            if result is not None:
+                return result
+        fields = profile_fields(names, values)
+        schema = self.add_suggested_values_to_schema(vol.Schema(fields), values)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
 
-
-class SchoolFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class SchoolFlow(LocalHolidaySteps, config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    def _save_profile(self, options):
+        return self.async_create_entry(
+            title=self._name, data={"academy": options["academy"]}, options=options
+        )
 
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
-        return RegionOptions()
+        return TimetableOptions()
 
     async def async_step_user(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            name = user_input["name"].strip()
+            if not name:
+                errors["name"] = "empty_name"
+            elif any(e.title.casefold() == name.casefold() for e in self._async_current_entries()):
+                errors["name"] = "duplicate_name"
+            else:
+                self._name = name
+                return await self.async_step_timetable()
+        return self.async_show_form(
+            step_id="user", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required("name"): str}), user_input or {}
+            ),
+        )
+
+    async def async_step_timetable(self, user_input=None):
+        """Keep the text input for the name out of the timetable dialog."""
         source = shared(self.hass)
         try:
             await source.refresh()
@@ -50,17 +158,14 @@ class SchoolFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="no_data")
         errors = {}
         if user_input is not None:
-            name = user_input["name"].strip()
-            if not name:
-                errors["name"] = "empty_name"
-            elif any(e.title.casefold() == name.casefold() for e in self._async_current_entries()):
-                errors["name"] = "duplicate_name"
-            elif user_input["academy"] in names:
-                return self.async_create_entry(title=name, data={"academy": user_input["academy"]})
-            else:
+            if user_input["academy"] not in names:
                 errors["base"] = "no_data"
+            result = await self._profile(user_input, errors)
+            if result is not None:
+                return result
+        values = user_input or {}
+        fields = profile_fields(names, values)
         return self.async_show_form(
-            step_id="user", errors=errors,
-            data_schema=vol.Schema({vol.Required("name"): str,
-                                    vol.Required("academy"): vol.In(names)}),
+            step_id="timetable", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(fields), values),
         )

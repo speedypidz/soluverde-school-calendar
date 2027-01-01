@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "custom_components" / "soluverde_school_calendar"
 sys.path.insert(0, str(PACKAGE))
 from school_engine import lookup, parse, local_date
+from holidays import location_options, profile_location
 from holidays import bridge_index, default_region, public_index, public_state, territory
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -100,6 +101,54 @@ class CalendarTests(unittest.TestCase):
                 if kind == "icon":
                     self.assertEqual(heights[0], width)
 
+    def test_standard_academy_clears_local_choices(self):
+        self.assertEqual(location_options({"academy": "Dijon", "department": "57",
+                                           "good_friday": True}),
+                         {"academy": "Dijon", "region": "metropole"})
+
+    def test_nancy_metz_departments(self):
+        values = {"academy": "Nancy-Metz"}
+        self.assertIsNone(location_options(values))
+        for code in ("54", "55", "88"):
+            result = location_options({**values, "department": code, "good_friday": True})
+            self.assertEqual(result["region"], "metropole")
+            self.assertEqual(result["department"], code)
+
+    def test_local_holiday_confirmation(self):
+        for values in ({"academy": "Strasbourg"},
+                       {"academy": "Nancy-Metz", "department": "57"}):
+            self.assertIsNone(location_options(values))
+            for friday, region in ((False, "alsace_moselle_no_friday"),
+                                   (True, "alsace_moselle")):
+                new = location_options({**values, "good_friday": friday})
+                self.assertEqual(new["region"], region)
+                self.assertEqual(profile_location({"academy": "Paris"}, new),
+                                 {**values, "good_friday": friday})
+
+    def test_legacy_location(self):
+        data = {"academy": "Nancy-Metz"}
+        self.assertEqual(profile_location(data, {"region": "metropole"}), data)
+        self.assertEqual(profile_location(data, {"region": "alsace_moselle_no_friday"}),
+                         {**data, "department": "57", "good_friday": False})
+
+    def test_setup_and_options_guidance(self):
+        for lang in ("en", "fr"):
+            strings = json.loads((PACKAGE / "translations" / f"{lang}.json").read_text(
+                encoding="utf-8"))
+            setup = strings["config"]["step"]["timetable"]
+            self.assertEqual(set(strings["config"]["step"]["user"]["data"]), {"name"})
+            edit = strings["options"]["step"]["init"]
+            self.assertEqual(setup, edit)
+            for step in (setup, edit):
+                self.assertTrue(step["description"].startswith("**"))
+                help_text = step["data_description"]["academy"]
+                for example in ("08:25-11:35, 13:25-16:35", "08:25-11:35", "08:25-16:35"):
+                    self.assertTrue(any(line.endswith(" " + example)
+                                        for line in help_text.splitlines()))
+                for day in ("monday", "tuesday", "wednesday", "thursday",
+                            "friday", "saturday", "sunday"):
+                    self.assertTrue(step["data"][day][0].isupper())
+
     def test_translations(self):
         def keys(obj):
             if isinstance(obj, dict):
@@ -112,7 +161,9 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(set(en["entity"]["binary_sensor"]),
                          {"school_holidays", "school_holidays_tomorrow", "stale", "public_stale",
                           "school_bridge", "school_bridge_tomorrow",
-                          "public_holiday", "public_holiday_tomorrow"})
+                          "public_holiday", "public_holiday_tomorrow",
+                          "school_today", "school_tomorrow", "in_class",
+                          "school_morning", "school_afternoon"})
 
         icons = json.loads((PACKAGE / "icons.json").read_text())["entity"]
         for platform, entities in icons.items():

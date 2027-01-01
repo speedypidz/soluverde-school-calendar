@@ -1,7 +1,7 @@
 """Share one ministry snapshot across entries and recompute locally at midnight."""
 
 import asyncio
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 import logging
 from zoneinfo import ZoneInfo
 
@@ -16,6 +16,7 @@ from .const import DOMAIN, URL
 from .school_engine import local_date, lookup, parse
 from .holidays import bridge_index, default_region, public_state, territory
 from .public_data import PublicData
+from .timetable import DAYS, next_boundary, parse_day, project
 
 _LOGGER = logging.getLogger(__name__)
 PARIS = ZoneInfo("Europe/Paris")
@@ -107,27 +108,43 @@ def shared(hass):
 
 
 class CalendarCoordinator(DataUpdateCoordinator):
-    """Refresh locally every hour and exactly at the next Paris midnight."""
+    """Refresh locally every hour at class boundaries and Paris midnight."""
 
     def __init__(self, hass, entry):
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=entry,
                          update_interval=timedelta(hours=1))
         self.source = shared(hass)
-        self.academy = entry.data["academy"]
+        self.academy = entry.options.get("academy", entry.data["academy"])
         self.region = entry.options.get("region", default_region(self.academy))
         area = territory(self.region)
         if area not in self.source.public:
             self.source.public[area] = PublicData(hass, area)
         self.public = self.source.public[area]
-        self.cancel_midnight = None
+        self.week = tuple(parse_day(entry.options.get(day, "")) for day in DAYS)
+        self.cancel_boundary = None
+
+    def closure(self, day):
+        holiday = lookup(self.source.index, self.academy, day)[1]
+        public = public_state(self.public.index, self.region, day)
+        if holiday:
+            return "school_holiday"
+        if public:
+            return "public_holiday"
+        if (self.academy, day) in self.source.bridges:
+            return "school_bridge"
+        if holiday is None or public is None:
+            return None
+        return "school_day"
 
     def snapshot(self):
-        today = self.source.today()
+        now = dt_util.utcnow().astimezone(PARIS)
+        today = now.date()
         cutoff = dt_util.utcnow() - timedelta(hours=72)
         zone, current = lookup(self.source.index, self.academy, today)
         _, tomorrow = lookup(self.source.index, self.academy, today + timedelta(days=1))
         next_day = today + timedelta(days=1)
-        return {"public_holiday": public_state(self.public.index, self.region, today),
+        return {**project(now, self.week, self.closure),
+                "public_holiday": public_state(self.public.index, self.region, today),
                 "public_holiday_tomorrow": public_state(self.public.index, self.region, next_day),
                 "school_bridge": None if current is None else (self.academy, today) in self.source.bridges,
                 "school_bridge_tomorrow": None if tomorrow is None else (self.academy, next_day) in self.source.bridges,
@@ -155,16 +172,14 @@ class CalendarCoordinator(DataUpdateCoordinator):
 
     def schedule(self):
         self.source.profiles.add(self)
-        tomorrow = self.source.today() + timedelta(days=1)
-        self.cancel_midnight = async_track_point_in_time(
-            self.hass, self.midnight, datetime.combine(tomorrow, time.min, PARIS)
-        )
+        boundary = next_boundary(dt_util.utcnow().astimezone(PARIS), self.week)
+        self.cancel_boundary = async_track_point_in_time(self.hass, self.on_boundary, boundary)
 
-    async def midnight(self, now):
+    async def on_boundary(self, now):
         self.async_set_updated_data(self.snapshot())
         self.schedule()
 
     def stop(self):
         self.source.profiles.discard(self)
-        if self.cancel_midnight:
-            self.cancel_midnight()
+        if self.cancel_boundary:
+            self.cancel_boundary()

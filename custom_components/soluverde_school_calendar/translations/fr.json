@@ -3,21 +3,51 @@
     "step": {
       "user": {
         "title": "Créer un calendrier scolaire",
-        "description": "Choisissez une académie de métropole en zone A, B ou C.",
+        "description": "**Profil scolaire**\n\nChoisissez un nom unique. Vous pourrez ensuite sélectionner l’académie et saisir les horaires.",
         "data": {
-          "name": "Nom du calendrier",
-          "academy": "Académie"
+          "name": "Nom du calendrier"
         },
         "data_description": {
-          "name": "Obligatoire. Nom unique du profil, par exemple Alex.",
-          "academy": "Obligatoire. Par exemple Paris. La zone est détectée automatiquement."
+          "name": "Obligatoire. Nom unique du profil, par exemple Alex."
         }
+      },
+      "department": {
+        "title": "Académie de Nancy-Metz",
+        "description": "Sélectionnez le département de l’établissement. En Moselle, une question sur le Vendredi saint suivra.",
+        "data": {
+          "department": "Département de l’établissement"
+        }
+      },
+      "good_friday": {
+        "title": "Vendredi saint en Alsace-Moselle",
+        "description": "Choisissez le régime de l’établissement. Les horaires saisis sont conservés.",
+        "data": {
+          "good_friday": "L’établissement est-il fermé le Vendredi saint ?"
+        }
+      },
+      "timetable": {
+        "title": "Académie et emploi du temps",
+        "data": {
+          "academy": "Académie",
+          "monday": "Lundi",
+          "tuesday": "Mardi",
+          "wednesday": "Mercredi",
+          "thursday": "Jeudi",
+          "friday": "Vendredi",
+          "saturday": "Samedi",
+          "sunday": "Dimanche"
+        },
+        "data_description": {
+          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles."
+        },
+        "description": "**Académie de l’établissement**"
       }
     },
     "error": {
       "empty_name": "Saisissez un nom.",
       "duplicate_name": "Ce nom est déjà utilisé.",
-      "no_data": "Aucune année scolaire en cours disponible."
+      "no_data": "Aucune année scolaire en cours disponible.",
+      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30."
     },
     "abort": {
       "cannot_connect": "Données indisponibles. Vérifiez la connexion et réessayez dans cinq minutes.",
@@ -49,6 +79,21 @@
       },
       "public_stale": {
         "name": "Données des jours fériés périmées"
+      },
+      "school_today": {
+        "name": "École aujourd’hui"
+      },
+      "school_tomorrow": {
+        "name": "École demain"
+      },
+      "in_class": {
+        "name": "En classe actuellement"
+      },
+      "school_morning": {
+        "name": "École ce matin"
+      },
+      "school_afternoon": {
+        "name": "École cet après-midi"
       }
     },
     "sensor": {
@@ -63,6 +108,25 @@
       },
       "public_last_sync": {
         "name": "Dernière synchronisation des jours fériés"
+      },
+      "next_school_day": {
+        "name": "Prochain jour d’école"
+      },
+      "next_start": {
+        "name": "Prochaine entrée en classe"
+      },
+      "next_end": {
+        "name": "Prochaine sortie de classe"
+      },
+      "absence_reason": {
+        "name": "Motif d’absence de cours",
+        "state": {
+          "school_day": "Jour de classe",
+          "school_holiday": "Vacances scolaires",
+          "public_holiday": "Jour férié",
+          "school_bridge": "Pont scolaire",
+          "no_classes": "Aucun cours prévu"
+        }
       }
     },
     "button": {
@@ -77,28 +141,52 @@
   "options": {
     "step": {
       "init": {
-        "title": "Jours fériés",
+        "title": "Académie et emploi du temps",
         "data": {
-          "region": "Régime territorial"
+          "academy": "Académie",
+          "monday": "Lundi",
+          "tuesday": "Mardi",
+          "wednesday": "Mercredi",
+          "thursday": "Jeudi",
+          "friday": "Vendredi",
+          "saturday": "Samedi",
+          "sunday": "Dimanche"
         },
         "data_description": {
-          "region": "Obligatoire. Exemple : pour la Moselle, choisissez le régime Alsace-Moselle selon la commune."
+          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles."
+        },
+        "description": "**Académie de l’établissement**"
+      },
+      "department": {
+        "title": "Académie de Nancy-Metz",
+        "description": "Sélectionnez le département de l’établissement. En Moselle, une question sur le Vendredi saint suivra.",
+        "data": {
+          "department": "Département de l’établissement"
+        }
+      },
+      "good_friday": {
+        "title": "Vendredi saint en Alsace-Moselle",
+        "description": "Choisissez le régime de l’établissement. Les horaires saisis sont conservés.",
+        "data": {
+          "good_friday": "L’établissement est-il fermé le Vendredi saint ?"
         }
       }
-    }
-  },
-  "selector": {
-    "region": {
-      "options": {
-        "metropole": "Métropole (régime général)",
-        "alsace_moselle": "Alsace-Moselle avec Vendredi saint",
-        "alsace_moselle_no_friday": "Alsace-Moselle sans Vendredi saint"
-      }
+    },
+    "error": {
+      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30."
     }
   },
   "exceptions": {
     "refresh_failed": {
       "message": "Échec de l’actualisation. Les données précédentes restent disponibles si elles sont en cache."
+    }
+  },
+  "selector": {
+    "good_friday": {
+      "options": {
+        "closed": "Oui, l’établissement est fermé",
+        "open": "Non, l’établissement est ouvert"
+      }
     }
   }
 }

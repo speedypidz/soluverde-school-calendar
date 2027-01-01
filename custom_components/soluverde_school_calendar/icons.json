@@ -48,6 +48,36 @@
         "state": {
           "on": "mdi:cloud-alert"
         }
+      },
+      "school_today": {
+        "default": "mdi:school-outline",
+        "state": {
+          "on": "mdi:school"
+        }
+      },
+      "school_tomorrow": {
+        "default": "mdi:calendar-arrow-right",
+        "state": {
+          "on": "mdi:school"
+        }
+      },
+      "in_class": {
+        "default": "mdi:account-clock-outline",
+        "state": {
+          "on": "mdi:school"
+        }
+      },
+      "school_morning": {
+        "default": "mdi:weather-sunset-up",
+        "state": {
+          "on": "mdi:school"
+        }
+      },
+      "school_afternoon": {
+        "default": "mdi:weather-sunny",
+        "state": {
+          "on": "mdi:school"
+        }
       }
     },
     "sensor": {
@@ -62,6 +92,18 @@
       },
       "public_last_sync": {
         "default": "mdi:cloud-sync"
+      },
+      "next_school_day": {
+        "default": "mdi:calendar-clock"
+      },
+      "next_start": {
+        "default": "mdi:login"
+      },
+      "next_end": {
+        "default": "mdi:logout"
+      },
+      "absence_reason": {
+        "default": "mdi:calendar-question"
       }
     },
     "button": {

@@ -9,25 +9,43 @@ automations when each student has class, including half days and exceptions.
 
 ## Development status
 
-Preview **1.0.0-beta.2** for Home Assistant Core **2026.12.4** or later.
+Preview **1.0.0-beta.3** for Home Assistant Core **2026.12.4** or later.
 This preview covers metropolitan zones A, B and C only. It reports official
 holiday dates, excluding bridges, from midnight in Paris up to but excluding
-the return date. Class hours and individual timetables are not implemented yet.
+the return date. Alternating weeks and individual exceptions are not yet supported.
 Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
-## Upgrade from beta 1
+## Weekly timetable and upgrades
 
-Replace only the integration folder, restart HA and keep existing entries. Each
-profile now has 14 entities. Four new binary sensors report public holidays
+Replace the integration folder, restart HA and keep existing profiles. Each
+profile has 23 entities. Open **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
+Edit the academy and all seven days on one form. Existing schedules are retained.
+Use non-overlapping Paris times between 03:00 and 23:59, for example
+`08:25-11:35, 13:25-16:35`. Leave days without classes blank.
+A blank week leaves the nine timetable entities unavailable.
+
+- School today and tomorrow combine the weekly schedule with school holidays,
+  public holidays and bridges. Use an explicit `on` condition in automations.
+- Morning and afternoon refer to periods before and after noon. In class now
+  is scheduled attendance, including the start and excluding the end.
+- Next school day excludes today. Next class start and end are independently
+  the next future boundaries, including after lunch. Predictions stop at missing
+  coverage or 366 days. Unknown results are unavailable.
+- The reason for no classes prioritizes unscheduled days, then school holidays,
+  public holidays and bridges. It shows School day on days with classes.
+
+## Calendar sources
+
+Four binary sensors report public holidays
 and official school bridges separately for today and tomorrow. A bridge with
 identical start and end timestamps covers one day. Longer intervals exclude
 the end date and may overlap public holidays. Neither changes the school
 holiday sensor used by Heating Manager.
 
 Under **Settings → Devices & services → SoluVerde – School Calendar → Configure**
-choose the holiday region. Strasbourg defaults to Alsace-Moselle with Good
-Friday. Other academies default to standard metropolitan holidays. For Moselle
-in Nancy-Metz, select Alsace-Moselle manually. Check local Good Friday coverage.
+choose each child’s academy. Public holidays are automatic. For Nancy-Metz,
+submit and select the school’s department. For Moselle and Strasbourg,
+a separate screen asks whether the school closes on Good Friday. Select Yes or No to save the profile.
 
 The [government public holiday API](https://calendrier.api.gouv.fr/jours-feries/)
 has a separate daily cache per region. Without a cached response, a public
@@ -48,7 +66,7 @@ beta 2 build, combine both warnings with **OR** to keep monitoring both feeds.
 1. Copy `custom_components/soluverde_school_calendar` to the same path under
    your HA configuration directory. Restart Home Assistant.
 2. Open **Settings → Devices & services → Add integration → SoluVerde – School Calendar**.
-3. Enter a unique profile name and choose an academy. Repeat for another profile.
+3. Enter a unique profile name and click **Submit**. On the next screen, choose an academy and pick a preset for each day or enter your own times. Leave days without classes blank. Use **Add service** for another child and **Configure** to edit a profile.
 4. Check the academy, zone, six binary calendar indicators and the four diagnostics and two buttons.
    Keep production automations disconnected while testing.
 

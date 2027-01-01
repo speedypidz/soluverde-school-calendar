@@ -3,21 +3,51 @@
     "step": {
       "user": {
         "title": "Create a school calendar",
-        "description": "Select a mainland academy in zone A, B or C.",
+        "description": "**School profile**\n\nChoose a unique name. Next, select the academy and enter the weekly timetable.",
         "data": {
-          "name": "Calendar name",
-          "academy": "Academy"
+          "name": "Calendar name"
         },
         "data_description": {
-          "name": "Required. Choose a unique profile name, for example Alex.",
-          "academy": "Required. For example, Paris. The zone is detected automatically."
+          "name": "Required. Choose a unique profile name, for example Alex."
         }
+      },
+      "department": {
+        "title": "Nancy-Metz academy",
+        "description": "Select the school’s department. For Moselle, you’ll also be asked about Good Friday.",
+        "data": {
+          "department": "School department"
+        }
+      },
+      "good_friday": {
+        "title": "Good Friday in Alsace-Moselle",
+        "description": "Choose the rule for this school. Your timetable will be kept.",
+        "data": {
+          "good_friday": "Is the school closed on Good Friday?"
+        }
+      },
+      "timetable": {
+        "title": "Academy and weekly timetable",
+        "data": {
+          "academy": "Academy",
+          "monday": "Monday",
+          "tuesday": "Tuesday",
+          "wednesday": "Wednesday",
+          "thursday": "Thursday",
+          "friday": "Friday",
+          "saturday": "Saturday",
+          "sunday": "Sunday"
+        },
+        "data_description": {
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable."
+        },
+        "description": "**School academy**"
       }
     },
     "error": {
       "empty_name": "Enter a name.",
       "duplicate_name": "This name is in use.",
-      "no_data": "No current school year is available."
+      "no_data": "No current school year is available.",
+      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30."
     },
     "abort": {
       "cannot_connect": "No valid data. Check your connection and retry in five minutes.",
@@ -49,6 +79,21 @@
       },
       "public_stale": {
         "name": "Public holiday data stale"
+      },
+      "school_today": {
+        "name": "School today"
+      },
+      "school_tomorrow": {
+        "name": "School tomorrow"
+      },
+      "in_class": {
+        "name": "In class now"
+      },
+      "school_morning": {
+        "name": "School this morning"
+      },
+      "school_afternoon": {
+        "name": "School this afternoon"
       }
     },
     "sensor": {
@@ -63,6 +108,25 @@
       },
       "public_last_sync": {
         "name": "Last public holiday sync"
+      },
+      "next_school_day": {
+        "name": "Next school day"
+      },
+      "next_start": {
+        "name": "Next class start"
+      },
+      "next_end": {
+        "name": "Next class end"
+      },
+      "absence_reason": {
+        "name": "Reason for no classes",
+        "state": {
+          "school_day": "School day",
+          "school_holiday": "School holidays",
+          "public_holiday": "Public holiday",
+          "school_bridge": "School bridge",
+          "no_classes": "No scheduled classes"
+        }
       }
     },
     "button": {
@@ -77,28 +141,52 @@
   "options": {
     "step": {
       "init": {
-        "title": "Public holidays",
+        "title": "Academy and weekly timetable",
         "data": {
-          "region": "Holiday region"
+          "academy": "Academy",
+          "monday": "Monday",
+          "tuesday": "Tuesday",
+          "wednesday": "Wednesday",
+          "thursday": "Thursday",
+          "friday": "Friday",
+          "saturday": "Saturday",
+          "sunday": "Sunday"
         },
         "data_description": {
-          "region": "Required. For example, in Moselle choose the Alsace-Moselle option appropriate for the municipality."
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable."
+        },
+        "description": "**School academy**"
+      },
+      "department": {
+        "title": "Nancy-Metz academy",
+        "description": "Select the school’s department. For Moselle, you’ll also be asked about Good Friday.",
+        "data": {
+          "department": "School department"
+        }
+      },
+      "good_friday": {
+        "title": "Good Friday in Alsace-Moselle",
+        "description": "Choose the rule for this school. Your timetable will be kept.",
+        "data": {
+          "good_friday": "Is the school closed on Good Friday?"
         }
       }
-    }
-  },
-  "selector": {
-    "region": {
-      "options": {
-        "metropole": "Metropolitan France (standard)",
-        "alsace_moselle": "Alsace-Moselle including Good Friday",
-        "alsace_moselle_no_friday": "Alsace-Moselle excluding Good Friday"
-      }
+    },
+    "error": {
+      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30."
     }
   },
   "exceptions": {
     "refresh_failed": {
       "message": "Refresh failed. Previously cached data remains available if present."
+    }
+  },
+  "selector": {
+    "good_friday": {
+      "options": {
+        "closed": "Yes, the school is closed",
+        "open": "No, the school is open"
+      }
     }
   }
 }

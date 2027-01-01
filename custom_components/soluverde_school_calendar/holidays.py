@@ -3,7 +3,52 @@
 from datetime import date, timedelta
 from unicodedata import normalize
 
-REGIONS = ("metropole", "alsace_moselle", "alsace_moselle_no_friday")
+DEPARTMENTS = {
+    "54": "Meurthe-et-Moselle (54)", "55": "Meuse (55)",
+    "57": "Moselle (57)", "88": "Vosges (88)",
+}
+
+
+def local_fields(academy, department=None):
+    """Only request facts that cannot be inferred from the academy."""
+    key = academy.casefold().replace("-", " ").split()
+    nancy = key == ["nancy", "metz"]
+    local = key == ["strasbourg"] or (nancy and department == "57")
+    return nancy, local
+
+
+def profile_location(data, options):
+    """Recover old local choices without guessing a standard department."""
+    academy = options.get("academy", data["academy"])
+    region = options.get("region", default_region(academy))
+    values = {"academy": academy}
+    nancy, local = local_fields(academy, options.get("department"))
+    if nancy and "department" in options:
+        values["department"] = options["department"]
+    elif nancy and region.startswith("alsace_moselle"):
+        values["department"] = "57"
+        local = True
+    if local and region.startswith("alsace_moselle"):
+        values["good_friday"] = region == "alsace_moselle"
+    return values
+
+
+def location_options(values):
+    """Return None while a local choice still needs confirmation."""
+    academy = values["academy"]
+    department = values.get("department")
+    nancy, local = local_fields(academy, department)
+    result = {"academy": academy, "region": "metropole"}
+    if nancy:
+        if department not in DEPARTMENTS:
+            return None
+        result["department"] = department
+    if local:
+        if "good_friday" not in values:
+            return None
+        result["region"] = ("alsace_moselle" if values["good_friday"]
+                            else "alsace_moselle_no_friday")
+    return result
 
 
 def territory(region):
