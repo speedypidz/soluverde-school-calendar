@@ -9,7 +9,7 @@ automations when each student has class, including half days and exceptions.
 
 ## Development status
 
-Preview **1.0.0-beta.4** for Home Assistant Core **2026.12.4** or later.
+Preview **1.0.0-beta.5** for Home Assistant Core **2026.12.4** or later.
 This preview covers metropolitan zones A, B and C only. It reports official
 holiday dates, excluding bridges, from midnight in Paris up to but excluding
 the return date.
@@ -46,9 +46,44 @@ through Friday school holiday does not advance the cycle. Use a recent reference
 Missing holiday coverage can make the cycle unavailable. Week sensors refer to the current
 and following calendar weeks.
 
-## Exception calendar
+## Individual school calendar
 
-In **Calendar**, create an event in the child’s **School exceptions** calendar.
+Open **Calendar** and select the child's calendar. Upgrading reuses the beta 4 entity and its
+stored exceptions. An existing entity ID can still contain `exceptions`. Keep that ID in
+automations. Custom entity names take precedence over translated labels.
+
+**Review calendar automations.** The calendar state now includes classes and other visible events.
+Use the dedicated sensors for exceptions and attendance. Review triggers that previously matched
+every event in the exception calendar before enabling this version.
+
+### Prepare a new school year
+
+1. Open **Configure** and enter the new academy and hours.
+2. Set **Valid from**. For example, 1 September 2027 retains the previous schedule through
+   31 August at the latest. Any earlier end date still applies.
+3. Set **Valid through** to the last included day or leave it blank.
+4. Save and compare a week on each side of the change.
+
+A later start archives the earlier timetable, including its academy and A/B rules. Keeping the
+same start or leaving both starts empty edits the latest version for its entire period.
+Archived periods are read-only in the form. Outside a period only manual classes can occur.
+History uses available official data and cannot recover schedules overwritten before this upgrade.
+
+### Display and edits
+
+In **Configure**, toggle classes, school holidays, public holidays, bridges and exceptions.
+Optional lunch breaks span noon. A/B labels appear on Mondays. Visibility does not affect
+attendance sensors. Labels, breaks and official closures are read-only.
+
+- Edit a class in **Calendar** to change just that period on that date.
+- Delete a class to create a “Class cancelled” exception. Other periods remain scheduled.
+- Delete the exception to restore the usual class. To move it to another date, cancel it
+  and create a new event starting with `+`.
+- Hiding exceptions does not undo cancellations.
+
+### Create an exception
+
+In **Calendar**, create an event in the child’s **School calendar** calendar.
 Use Paris time. Recurring events are unsupported.
 
 | Example title | Period | Effect |
@@ -160,7 +195,7 @@ data:
 
 #### Remove one exception
 
-Find the calendar in **Developer tools → States**. Verify the title and date before replacing the placeholder with the `uid` attribute. This identifies the current or next event. For another event, open it directly in **Calendar**.
+Find the calendar in **Developer tools → States**. The `uid` attribute refers to the first current or upcoming exception. Check `exception_summary` and `exception_start` before using it. The main calendar title can refer to a class. For another event, open it directly in **Calendar**.
 
 ```yaml
 action: soluverde_school_calendar.remove_exception

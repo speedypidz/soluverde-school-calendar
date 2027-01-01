@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.0.0-beta.4 — Unreleased
+## 1.0.0-beta.5 — Unreleased
+
+- Reuse the exception calendar for classes and official closures. Review calendar triggers on upgrade.
+- Support reversible changes to a single lesson, visibility controls and optional lunch and A/B labels.
+- Keep prior timetables and academies when a later validity period starts.
+
+## 1.0.0-beta.4
 
 - Support fixed or alternating weeks with an optional school holiday pause.
 - Add an editable local exception calendar and seven indicators to each profile, including the date and reason for the next exception.

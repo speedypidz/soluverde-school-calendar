@@ -78,6 +78,8 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
             label = c.week_label(day)
             if label in ("A", "B"):
                 yield marker("week", f"{self._label('week')} {label}")
+        if not self._show("show_classes") and not self._show("show_lunch"):
+            return
         schedule = c.schedule_for(day)
         if self._show("show_classes"):
             periods, _ = base_periods(day, *schedule, day_events(c.events, day))
@@ -114,21 +116,23 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
     @property
     def event(self):
         now = dt_util.utcnow().astimezone(PARIS)
-        # Prefer an active class over an overlapping all-day label.
+        # Scan the stored exceptions once, even if a profile has no weekly lessons.
+        limit = datetime.max.replace(tzinfo=PARIS) - timedelta(days=1)
+        def order(item):
+            first, _ = self._bounds(item)
+            return (max(first, now), item.all_day, item.uid.startswith("info:"), first, item.uid)
+
+        best = min(self._manual(now, limit), key=order, default=None)
+        if not any(self._show(key) for key in DISPLAY if key != "show_exceptions"):
+            return best
         for offset in range(367):
             day = now.date() + timedelta(days=offset)
-            end = datetime.combine(day + timedelta(days=1), time.min, PARIS)
-            start = max(now, datetime.combine(day, time.min, PARIS))
-            candidates = [*self._manual(start, end), *self._generated(day)]
-            active = []
-            for item in candidates:
-                first, last = self._bounds(item)
-                if last > now:
-                    active.append(((max(first, now), item.all_day, item.uid.startswith("info:"),
-                                    first, item.uid), item))
-            if active:
-                return min(active, key=lambda pair: pair[0])[1]
-        return None
+            if best and self._bounds(best)[0].date() < day:
+                break
+            for item in self._generated(day):
+                if self._bounds(item)[1] > now and (best is None or order(item) < order(best)):
+                    best = item
+        return best
 
     @property
     def extra_state_attributes(self):
@@ -136,7 +140,11 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
         now = dt_util.utcnow()
         pending = [(bounds(row)[0], uid) for uid, row in self.coordinator.rows.items()
                    if bounds(row)[1] > now]
-        return {"uid": min(pending)[1]} if pending else {}
+        if not pending or not self._show("show_exceptions"):
+            return {}
+        first, uid = min(pending)
+        return {"uid": uid, "exception_summary": self.coordinator.rows[uid]["summary"],
+                "exception_start": first.isoformat()}
 
     async def async_get_events(self, hass, start_date, end_date):
         if end_date <= start_date:
@@ -170,6 +178,7 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
                 raise _error("read_only")
             if uid and uid.startswith("class:"):
                 lesson = self._lesson(uid)
+                lesson_day = lesson.start.date()
                 original = [lesson.start.time().isoformat(), lesson.end.time().isoformat()]
                 skip = event is None
                 if skip:
@@ -195,8 +204,7 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
                        "summary": event["summary"].strip(),
                        "description": event.get("description"), "location": event.get("location")}
                 if original:
-                    expected = lesson.start.date() if create else lesson_day
-                    if row["all_day"] or start.astimezone(PARIS).date() != expected:
+                    if row["all_day"] or start.astimezone(PARIS).date() != lesson_day:
                         raise _error("same_day")
                     row.update(original=original, skip=skip)
                 try:

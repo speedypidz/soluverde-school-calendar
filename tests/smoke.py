@@ -274,6 +274,7 @@ async def start(folder, offline, attempts):
         assert len(listed) == 1 and listed[0].all_day and listed[0].uid
         uid = listed[0].uid
         assert hass.states.get(calendar_id).attributes["uid"] == uid
+        assert hass.states.get(calendar_id).attributes["exception_summary"] == "School closure"
         await calendar.async_update_event(uid, {
             "summary": "Trip", "dtstart": datetime.combine(today, datetime.min.time(), UTC)
             + timedelta(hours=9), "dtend": datetime.combine(today, datetime.min.time(), UTC)
@@ -313,6 +314,16 @@ async def start(folder, offline, attempts):
         with patch.object(type(entry.runtime_data), "closure", return_value="school_day"):
             morning, afternoon = await classes()
             assert morning.start.hour == 8 and afternoon.start.hour == 13
+            gap = await calendar.async_get_events(hass, morning.end, afternoon.start)
+            assert all(e.all_day for e in gap)
+            with patch.object(entry.runtime_data, "options", {
+                "show_lunch": True, "show_classes": False,
+            }):
+                lunch = await calendar.async_get_events(hass, morning.end, afternoon.start)
+                assert any(e.uid.startswith("info:lunch:") for e in lunch)
+                assert not await classes()
+                with patch("homeassistant.util.dt.utcnow", return_value=start + timedelta(hours=8)):
+                    assert entry.runtime_data.snapshot()["in_class"]
             await calendar.async_delete_event(morning.uid)
             assert [e.uid for e in await classes()] == [afternoon.uid]
             await calendar.async_update_event(afternoon.uid, {
@@ -327,6 +338,10 @@ async def start(folder, offline, attempts):
             for event_id in list(entry.runtime_data.rows):
                 await calendar.async_delete_event(event_id)
             assert len(await classes()) == 2
+        new_year = datetime(2027, 1, 1, 10, tzinfo=UTC)
+        closures = await calendar.async_get_events(hass, new_year, new_year + timedelta(hours=1))
+        assert {"info:public:2027-01-01", "info:holiday:2027-01-01"} <= {e.uid for e in closures}
+        assert not any(e.uid.startswith("class:") for e in closures)
         try:
             await calendar.async_delete_event("info:holiday:2027-01-01")
         except HomeAssistantError:

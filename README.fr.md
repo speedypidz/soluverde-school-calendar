@@ -9,7 +9,7 @@ quand chaque élève a cours, y compris les demi-journées et les exceptions.
 
 ## Avancement
 
-Version de test **1.0.0-beta.4** pour Home Assistant Core **2026.12.4**
+Version de test **1.0.0-beta.5** pour Home Assistant Core **2026.12.4**
 ou ultérieur. Cette bêta couvre les zones A, B et C de métropole. Elle suit les
 dates officielles de vacances hors ponts, de minuit à Paris jusqu’à la veille
 de la reprise incluse.
@@ -48,9 +48,49 @@ Choisissez une date de référence proche de la rentrée. Si les données manque
 les semaines, le cycle peut être indisponible. Les capteurs de semaine indiquent la semaine
 civile actuelle et la suivante.
 
-## Calendrier des exceptions
+## Calendrier scolaire individuel
 
-Dans **Calendar**, créez un événement dans le calendrier **School exceptions** de l’enfant.
+Ouvrez **Calendar** puis sélectionnez le calendrier de l’enfant. La mise à jour réutilise
+l’entité de la bêta 4 et ses exceptions. Un identifiant contenant `exceptions` peut donc
+parfaitement désigner le nouveau calendrier. Conservez cet identifiant dans les automatisations.
+Le nom personnalisé d’une entité reste prioritaire sur son nouveau libellé.
+
+**Attention aux automatisations.** L’état du calendrier tient désormais compte des cours
+et des autres événements visibles. Pour détecter une absence ou la présence en cours,
+utilisez les capteurs dédiés. Vérifiez les déclencheurs qui écoutaient tous les événements
+de l’ancien calendrier avant d’activer cette version.
+
+### Préparer une rentrée sans modifier les années précédentes
+
+1. Ouvrez **Configure** et renseignez l’académie et les nouveaux horaires.
+2. Choisissez **Valid from**. Par exemple, le 1er septembre 2027 conserve l’ancienne
+   semaine jusqu’au 31 août au plus tard. Une date de fin antérieure reste respectée.
+3. Renseignez **Valid through** pour définir le dernier jour inclus, ou laissez ce champ vide.
+4. Validez puis vérifiez une semaine avant et après le changement.
+
+Une date de début plus tardive archive la version précédente, y compris les semaines A/B
+et l’académie. Garder la même date ou laisser les deux débuts vides modifie la dernière
+version sur toute sa période. Les périodes archivées ne sont pas modifiables depuis le
+formulaire. Hors période, seuls les cours ajoutés manuellement peuvent avoir lieu.
+L’historique est recalculé avec les données officielles disponibles. Il ne reconstitue pas
+les horaires écrasés avant cette mise à jour.
+
+### Affichage et modifications
+
+Dans **Configure**, affichez ou masquez les cours, les vacances, les jours fériés, les ponts
+et les exceptions. Les pauses encadrant midi et les repères A/B du lundi sont facultatifs.
+Ces options ne changent pas le calcul des capteurs de cours.
+Les légendes, les pauses et les fermetures officielles sont en lecture seule.
+
+- Modifiez l’heure d’un cours dans **Calendar** pour changer ce seul créneau ce jour-là.
+- Supprimez un cours pour créer une exception « Cours annulé ». Le reste de la journée est conservé.
+- Supprimez l’exception pour retrouver le créneau habituel. Pour déplacer un cours vers une
+  autre date, annulez-le puis ajoutez un événement dont le titre commence par `+`.
+- Les exceptions restent prioritaires sur l’emploi du temps. Masquer les exceptions ne rétablit pas les cours annulés.
+
+### Créer une exception
+
+Dans **Calendar**, créez un événement dans le calendrier **School calendar** de l’enfant.
 Utilisez l’heure de Paris. Les événements récurrents ne sont pas pris en charge.
 
 | Exemple de titre | Période | Effet |
@@ -164,7 +204,7 @@ data:
 
 #### Supprimer une seule exception
 
-Dans **Developer tools → States**, recherchez le calendrier. Vérifiez le titre et la date avant de copier l’attribut `uid` à la place de la valeur ci-dessous. Cet attribut désigne l’événement en cours ou le prochain. Pour un autre événement, ouvrez-le directement dans **Calendar**.
+Dans **Developer tools → States**, recherchez le calendrier. L’attribut `uid` désigne la première exception en cours ou à venir. Vérifiez `exception_summary` et `exception_start` avant de recopier cet identifiant. Le titre principal peut désigner un cours. Pour un autre événement, ouvrez-le directement dans **Calendar**.
 
 ```yaml
 action: soluverde_school_calendar.remove_exception
