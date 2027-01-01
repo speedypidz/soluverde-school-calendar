@@ -9,17 +9,18 @@ automations when each student has class, including half days and exceptions.
 
 ## Development status
 
-Preview **1.0.0-beta.4** for Home Assistant Core **2026.12.4** or later.
+Preview **1.0.0-beta.5** for Home Assistant Core **2026.12.4** or later.
 This preview covers metropolitan zones A, B and C only. It reports official
 holiday dates, excluding bridges, from midnight in Paris up to but excluding
 the return date.
 Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
-## Weekly timetable and upgrades
+## Fresh install and weekly timetable
 
-Replace the integration folder, restart HA and keep existing profiles. Each
-profile has 31 entities. Open **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
-Edit the academy and all seven days on one form. Existing schedules are retained.
+**This beta requires a fresh install.** Record your hours and exceptions before removing
+older profiles. They will not be imported. Follow [Manual installation](#manual-installation)
+and recreate each profile. Each child has 31 entities. Edit the schedule in **Configure**.
+
 Use non-overlapping Paris times between 03:00 and 23:59, for example
 `08:25-11:35, 13:25-16:35`. Leave days without classes blank.
 With no timetable or current or future events, the nine class entities are unavailable.
@@ -36,7 +37,7 @@ With no timetable or current or future events, the nine class entities are unava
 
 ## Alternating weeks
 
-Existing profiles keep their fixed schedule. In **Configure**, enable **Alternate weeks A and B**.
+In **Configure**, enable **Alternate weeks A and B**.
 The displayed times become week A. Choose any date in week A and adjust week B.
 Week B initially copies week A. Clear days without classes. Turning rotation off keeps A
 and removes B when saved.
@@ -46,18 +47,59 @@ through Friday school holiday does not advance the cycle. Use a recent reference
 Missing holiday coverage can make the cycle unavailable. Week sensors refer to the current
 and following calendar weeks.
 
-## Exception calendar
+## Individual school calendar
 
-In **Calendar**, create an event in the child’s **School exceptions** calendar.
+Open **Calendar** and select the child's school calendar. The APIs supply school holidays,
+bridges and public holidays. The calendar applies the valid timetable and exceptions.
+Attendance, upcoming classes and reasons use these same events. Sync diagnostics monitor
+the feeds directly. The calendar state includes all visible events, including holidays.
+Use **In class now** for attendance.
+
+### Morning and afternoon
+
+Keep entering hours as usual. A continuous `08:25-16:35` day creates two independently
+editable events from 08:25 to 12:00 and 12:00 to 16:35 Paris time. Attendance stays on
+at noon and the next end remains 16:35. Real gaps are preserved. A 09:00-11:00 replacement
+only affects the morning. An addition or replacement crossing noon creates two separate
+exceptions. Remove both to restore the original timetable.
+
+### Prepare a new school year
+
+1. Open **Configure** and enter the new academy and hours.
+2. Set **Valid from**. For example, 1 September 2027 retains the previous schedule through
+   31 August at the latest. Any earlier end date still applies.
+3. Set **Valid through** to the last included day or leave it blank.
+4. Save and compare a week on each side of the change.
+
+A later start archives the earlier timetable, including its academy and A/B rules. Keeping the
+same start or leaving both starts empty edits the latest version for its entire period.
+Archived periods are read-only in the form. Outside a period only manual classes can occur.
+History uses available official data and cannot recover schedules overwritten before this upgrade.
+
+### Display and edits
+
+In **Configure**, toggle classes, school holidays, public holidays, bridges and exceptions.
+Optional lunch breaks span noon. A/B labels appear on Mondays. Visibility does not affect
+attendance sensors. Labels, breaks and official closures are read-only.
+
+- Edit a class in **Calendar** to change just that period on that date.
+- Delete a class to create a “Class cancelled” exception. Other periods remain scheduled.
+- Delete the exception to restore the usual class. To move it to another date, cancel it
+  and create a new event starting with `+`.
+- Hiding exceptions does not undo cancellations.
+
+### Create an exception
+
+In **Calendar**, create an event in the child’s **School calendar** calendar.
 Use Paris time. Recurring events are unsupported.
 
 | Example title | Period | Effect |
 | --- | --- | --- |
 | Strike | All day, one or more days | Cancel all classes |
-| Field trip | 09:00–15:00 | Replace the day's schedule |
+| Field trip | 09:00-15:00 | Replace both half-days |
 | + Catch-up | Saturday 10:00–11:00 | Add a class |
 
-All-day cancellations take priority. Multiple replacements on the same day form the new schedule.
+All-day cancellations take priority. Replacements in the same half-day combine.
 Additions extend that schedule. Overlapping periods merge. Each timed event must stay on one
 Paris day from 03:00. An exceptional class can override official closures without changing
 the holiday sensors. Remove the event to restore normal hours.
@@ -72,7 +114,9 @@ Events are stored locally until the event or profile is removed.
 
 ### Actions
 
-In **Developer tools → Actions**, switch to YAML mode. Copy one block at a time and replace `calendar.alex_school_exceptions` with the child’s calendar entity ID. Adjust the dates before running the action.
+In **Developer tools → Actions**, switch to YAML mode. Copy one block at a time and replace `calendar.alex_school_calendar` with the child’s calendar entity ID. Adjust the dates before running the action.
+
+**For a morning absence**, choose **Absence or class cancellation** (`cancel`) and **Morning** (`part: morning`). Leave both times blank. **Extra class** (`add`) adds teaching time. Both this option and **Change class hours** (`replace`) require start and end times.
 
 **An all-day cancellation requires no times.** Only `day` and `reason` are required in `data`. Use a short reason that can appear in the calendar and history.
 
@@ -80,7 +124,8 @@ In **Developer tools → Actions**, switch to YAML mode. Copy one block at a tim
 | --- | --- | --- |
 | Cancel one day | `cancel` by default | None |
 | Cancel several days | `cancel` | `last_day` inclusive |
-| Replace the day's schedule | `replace` | `start` and `end` |
+| Cancel one half-day | `cancel` | `part: morning` or `part: afternoon` |
+| Replace affected half-days | `replace` | `start` and `end` |
 | Add a period | `add` | `start` and `end` |
 
 Timed events start at 03:00 or later and end on the same day in Paris time. All-day cancellations take priority over timed events.
@@ -92,7 +137,7 @@ All classes on Monday 11 January are cancelled. The usual schedule resumes the n
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   day: "2027-01-11"
   reason: "Strike"
@@ -105,7 +150,7 @@ Home Assistant evaluates the date when the action runs. This example assumes its
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   day: "{{ now().date().isoformat() }}"
   reason: "Absent"
@@ -118,7 +163,7 @@ This covers 18, 19 and 20 January. Omit both `start` and `end`.
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   mode: "cancel"
   day: "2027-01-18"
@@ -126,20 +171,33 @@ data:
   reason: "School closure"
 ```
 
-#### Keep morning classes only
+#### Cancel the afternoon only
 
-This period replaces the whole day on 21 January. For an afternoon absence, specify when the child **still has class**.
+Use `morning` or `afternoon`. Omit times and `last_day`. The other half stays unchanged.
 
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
-  mode: "replace"
+  mode: cancel
+  part: afternoon
   day: "2027-01-21"
-  reason: "Morning only"
-  start: "08:25:00"
-  end: "11:35:00"
+  reason: "Absence"
+```
+
+#### Replace morning classes only
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_calendar
+data:
+  mode: replace
+  day: "2027-01-21"
+  reason: "Workshop"
+  start: "09:00:00"
+  end: "11:00:00"
 ```
 
 #### Add a Saturday class
@@ -149,7 +207,7 @@ The workshop on Saturday 9 January extends any existing schedule. The action add
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   mode: "add"
   day: "2027-01-09"
@@ -160,12 +218,12 @@ data:
 
 #### Remove one exception
 
-Find the calendar in **Developer tools → States**. Verify the title and date before replacing the placeholder with the `uid` attribute. This identifies the current or next event. For another event, open it directly in **Calendar**.
+Find the calendar in **Developer tools → States**. The `uid` attribute refers to the first current or upcoming exception. Check `exception_summary` and `exception_start` before using it. The main calendar title can refer to a class. For another event, open it directly in **Calendar**.
 
 ```yaml
 action: soluverde_school_calendar.remove_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   uid: "REPLACE_WITH_UID"
 ```
@@ -177,7 +235,7 @@ data:
 ```yaml
 action: soluverde_school_calendar.clear_exceptions
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   confirm: true
 ```
@@ -205,9 +263,6 @@ Each source has a last successful sync time, a warning after 72 hours without
 success (or immediately if never synced) and a refresh button. A button skips
 the daily wait for that source only. All profiles sharing it update together.
 A failed attempt keeps the previous timestamp and cached data.
-
-The existing stale entity now covers school data only. If you used an earlier
-beta 2 build, combine both warnings with **OR** to keep monitoring both feeds.
 
 ## Manual installation
 

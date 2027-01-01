@@ -36,7 +36,7 @@ def check_icons(hass, entry):
         coordinator.async_set_updated_data({**snapshot, **overrides})
         for key, spec in specs.items():
             domain = "binary_sensor" if key in overrides else "sensor"
-            if key == "exceptions":
+            if key == "school_calendar":
                 domain = "calendar"
             if key.startswith("refresh_"):
                 domain = "button"
@@ -135,7 +135,11 @@ async def start(folder, offline, attempts):
         setup_fields = set(result_fields)
         initial = {"academy": "Paris",
                    "monday": "08:25-11:35, 13:25-16:35", "wednesday": "08:25-11:35"}
-        for day in setup_fields - {"academy", "alternating"}:
+        display = {"show_classes", "show_holidays", "show_public", "show_bridges",
+                   "show_exceptions", "show_lunch", "show_weeks"}
+        dates = {"valid_from", "valid_until"}
+        assert display | dates <= setup_fields
+        for day in setup_fields - {"academy", "alternating"} - display - dates:
             selector = result["data_schema"].schema[day]
             assert selector.config["custom_value"]
             assert initial["monday"] in selector.config["options"]
@@ -176,7 +180,7 @@ async def start(folder, offline, attempts):
         assert options["step_id"] == "init"
         assert set(map(str, options["data_schema"].schema)) == {
             "academy", "monday", "tuesday", "wednesday", "thursday",
-            "friday", "saturday", "sunday", "alternating",
+            "friday", "saturday", "sunday", "alternating", *display, *dates,
         }
         invalid = await configure(options["flow_id"], {
             "academy": "Paris", "monday": "08:00-11:30, 11:00-12:00",
@@ -254,7 +258,7 @@ async def start(folder, offline, attempts):
         assert second.options["friday"] == week["friday"]
         assert entry.runtime_data.region == "metropole"
         registry = er.async_get(hass)
-        calendar_id = registry.async_get_entity_id("calendar", DOMAIN, f"{entry.entry_id}_exceptions")
+        calendar_id = registry.async_get_entity_id("calendar", DOMAIN, f"{entry.entry_id}_school_calendar")
         assert calendar_id and hass.states.get(calendar_id)
         today = entry.runtime_data.source.today()
         target = {"entity_id": calendar_id}
@@ -266,13 +270,15 @@ async def start(folder, offline, attempts):
         calendar = hass.data[DATA_COMPONENT].get_entity(calendar_id)
         now = datetime.now(UTC)
         listed = await calendar.async_get_events(hass, now - timedelta(days=1), now + timedelta(days=1))
+        listed = [e for e in listed if e.summary == "School closure"]
         assert len(listed) == 1 and listed[0].all_day and listed[0].uid
         uid = listed[0].uid
         assert hass.states.get(calendar_id).attributes["uid"] == uid
+        assert hass.states.get(calendar_id).attributes["exception_summary"] == "School closure"
         await calendar.async_update_event(uid, {
             "summary": "Trip", "dtstart": datetime.combine(today, datetime.min.time(), UTC)
-            + timedelta(hours=9), "dtend": datetime.combine(today, datetime.min.time(), UTC)
-            + timedelta(hours=11),
+            + timedelta(hours=7), "dtend": datetime.combine(today, datetime.min.time(), UTC)
+            + timedelta(hours=9),
         })
         assert entry.runtime_data.data["school_today"]
         assert entry.runtime_data.data["exception_reason"] == "Trip"
@@ -298,12 +304,126 @@ async def start(folder, offline, attempts):
         assert not entry.runtime_data.events
         assert hass.states.get(reason_id).state == "unavailable"
         assert entry.runtime_data.data["next_exception"] is None
+        # Edit one generated lesson and delete another. The overrides are reversible.
+        start = datetime(2027, 1, 4, tzinfo=UTC)
+        end = start + timedelta(hours=22)
+        async def classes():
+            events = await calendar.async_get_events(hass, start, end)
+            return [e for e in events if e.uid.startswith("class:")]
+
+        with patch("custom_components.soluverde_school_calendar.coordinator.lookup", return_value=("A", False)):
+            entry.runtime_data.day.cache_clear()
+            profile = entry.runtime_data
+            record = profile.record(start.date())
+            usual = record["week"]
+            continuous = ((usual[0][0][0], usual[0][-1][1]),)
+            with patch.dict(record, week=(continuous, *usual[1:])):
+                profile.day.cache_clear()
+                left, right = await classes()
+                assert left.end == right.start and left.end.hour == 12
+                assert len(profile.day(start.date()).periods) == 1
+                await calendar.async_update_event(left.uid, {
+                    "summary": "Early finish", "dtstart": left.start,
+                    "dtend": left.end - timedelta(hours=1),
+                })
+                remaining, = await classes()
+                assert (remaining.uid, remaining.start, remaining.end) == (
+                    right.uid, right.start, right.end
+                )
+                assert len(profile.day(start.date()).periods) == 2
+                await calendar.async_delete_event(profile.day(start.date()).exceptions[0].uid)
+                assert [e.uid for e in await classes()] == [left.uid, right.uid]
+            profile.day.cache_clear()
+            morning, afternoon = await classes()
+            assert morning.start.hour == 8 and afternoon.start.hour == 13
+            gap = await calendar.async_get_events(hass, morning.end, afternoon.start)
+            assert all(e.all_day for e in gap)
+            with patch.object(entry.runtime_data, "options", {
+                "show_lunch": True, "show_classes": False,
+            }):
+                lunch = await calendar.async_get_events(hass, morning.end, afternoon.start)
+                assert any(e.uid.startswith("info:lunch:") for e in lunch)
+                assert not await classes()
+                with patch("homeassistant.util.dt.utcnow", return_value=start + timedelta(hours=8)):
+                    assert entry.runtime_data.snapshot()["in_class"]
+            absence = {**target, "day": "2027-01-04", "part": "morning", "reason": "Absent"}
+            for invalid, error in (
+                ({"mode": "add"}, "add_missing_times"),
+                ({"mode": "replace", "start": "08:00:00"}, "replace_missing_times"),
+                ({"mode": "add", "start": "08:00:00", "end": "10:00:00"}, "cancel_fields_only"),
+                ({"mode": "cancel", "start": "08:00:00"}, "cancel_with_times"),
+                ({"mode": "cancel", "last_day": "2027-01-05"}, "invalid_cancel_range"),
+            ):
+                try:
+                    await hass.services.async_call(
+                        DOMAIN, "add_exception", {**absence, **invalid}, blocking=True
+                    )
+                except HomeAssistantError as exc:
+                    assert exc.translation_key == error, exc
+                else:
+                    raise AssertionError(f"Expected {error}")
+                assert not profile.rows
+            await hass.services.async_call(
+                DOMAIN, "add_exception", {**absence, "mode": "cancel"}, blocking=True
+            )
+            assert [e.uid for e in await classes()] == [afternoon.uid]
+            slot = entry.runtime_data.day(start.date())
+            assert slot.periods == ((afternoon.start, afternoon.end),)
+            assert slot.exceptions[0].end.hour == 12
+            await calendar.async_delete_event(slot.exceptions[0].uid)
+            await calendar.async_create_event(summary="Trip", dtstart=morning.start, dtend=afternoon.end)
+            split = entry.runtime_data.day(start.date())
+            assert len(split.exceptions) == 2 and split.exceptions[0].end.hour == 12
+            assert split.periods == ((morning.start, afternoon.end),)
+            await calendar.async_delete_event(split.exceptions[0].uid)
+            assert [e.uid for e in await classes()] == [morning.uid]
+            await calendar.async_delete_event(split.exceptions[1].uid)
+            await calendar.async_delete_event(morning.uid)
+            assert [e.uid for e in await classes()] == [afternoon.uid]
+            await calendar.async_update_event(afternoon.uid, {
+                "summary": "Workshop", "dtstart": afternoon.start,
+                "dtend": afternoon.end - timedelta(hours=1),
+            })
+            assert not await classes()
+            with patch("homeassistant.util.dt.utcnow", return_value=start + timedelta(hours=8)):
+                changed = entry.runtime_data.snapshot()
+                assert not changed["school_morning"] and changed["school_afternoon"]
+                assert changed["next_end"].hour == 15
+            for event_id in list(entry.runtime_data.rows):
+                await calendar.async_delete_event(event_id)
+            assert len(await classes()) == 2
+        entry.runtime_data.day.cache_clear()
+        new_year = datetime(2027, 1, 1, 10, tzinfo=UTC)
+        closures = await calendar.async_get_events(hass, new_year, new_year + timedelta(hours=1))
+        assert {"info:public:2027-01-01", "info:holiday:2027-01-01"} <= {e.uid for e in closures}
+        assert not any(e.uid.startswith("class:") for e in closures)
+        try:
+            await calendar.async_delete_event("info:holiday:2027-01-01")
+        except HomeAssistantError:
+            pass
+        else:
+            raise AssertionError("Official events must stay read-only")
+        edit = await hass.config_entries.options.async_init(second.entry_id)
+        invalid = await configure(edit["flow_id"], {
+            "academy": "Strasbourg", "valid_from": "2027-09-01", "valid_until": "2027-08-31",
+        })
+        assert invalid["errors"] == {"valid_until": "invalid_dates"}
+        result = await configure(edit["flow_id"], {
+            "academy": "Paris", "valid_from": "2027-09-01", "valid_until": "2028-07-01",
+            "monday": "10:00-11:00", "alternating": False, "show_classes": False,
+        })
+        assert result["type"] == "create_entry", result
+        await hass.async_block_till_done()
+        assert second.runtime_data.record(start.date())["academy"] == "Strasbourg"
+        assert second.runtime_data.record(datetime(2027, 9, 1).date())["academy"] == "Paris"
+        assert second.options["history"][0]["week_b"]["tuesday"] == "10:00-12:00"
         await hass.config_entries.async_remove(second.entry_id)
         print("Weekly timetable and local holiday options verified", flush=True)
         check_icons(hass, entry)
         coordinator = entry.runtime_data
         assert len(coordinator.week[0]) == 2 and not coordinator.week[2]
-        with patch.object(type(coordinator), "closure", return_value="school_day"):
+        with patch("custom_components.soluverde_school_calendar.coordinator.lookup", return_value=("A", False)):
+            coordinator.day.cache_clear()
             with patch("homeassistant.util.dt.utcnow", return_value=datetime(2027, 1, 4, 8, tzinfo=UTC)):
                 data = coordinator.snapshot()
             assert data["in_class"] and not data["school_tomorrow"]

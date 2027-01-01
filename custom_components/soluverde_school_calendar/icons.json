@@ -142,7 +142,7 @@
       }
     },
     "calendar": {
-      "exceptions": {
+      "school_calendar": {
         "default": "mdi:calendar-edit"
       }
     }

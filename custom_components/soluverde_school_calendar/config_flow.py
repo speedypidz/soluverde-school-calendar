@@ -7,7 +7,7 @@ from homeassistant.helpers.selector import DateSelector, SelectSelector, SelectS
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import DOMAIN
-from .timetable import DAYS, parse_day
+from .timetable import DAYS, DISPLAY, parse_day, save_period
 from .coordinator import shared
 from .holidays import DEPARTMENTS, local_fields, location_options, profile_location
 
@@ -24,6 +24,10 @@ def profile_fields(names, values):
     fields = {vol.Required("academy"): vol.In(names)}
     fields.update(day_fields(values))
     fields[vol.Required("alternating", default=values.get("alternating", False))] = bool
+    fields[vol.Optional("valid_from")] = DateSelector()
+    fields[vol.Optional("valid_until")] = DateSelector()
+    for key, default in DISPLAY.items():
+        fields[vol.Required(key, default=values.get(key, default))] = bool
     return fields
 
 
@@ -52,6 +56,17 @@ class LocalHolidaySteps:
         self._pending = {"academy": values["academy"]}
         self._previous = previous or {}
         self._week = self._validate_days(values, errors)
+        start, end = values.get("valid_from"), values.get("valid_until")
+        history = self._previous.get("history", [])
+        if start and end and end < start:
+            errors["valid_until"] = "invalid_dates"
+        if history and (not start or start <= history[-1]["valid_until"]):
+            errors["valid_from"] = "overlap"
+        if start == "0001-01-01":
+            errors["valid_from"] = "invalid_dates"
+        for key in ("valid_from", "valid_until", *DISPLAY):
+            if key in values:
+                self._week[key] = values[key]
         if errors:
             return None
         if values.get("alternating"):
@@ -137,7 +152,8 @@ class TimetableOptions(LocalHolidaySteps, config_entries.OptionsFlowWithReload):
     """Edit a whole profile without replacing its entry or entity IDs."""
 
     def _save_profile(self, options):
-        return self.async_create_entry(title="", data=options)
+        previous = {**self.config_entry.data, **self.config_entry.options}
+        return self.async_create_entry(title="", data=save_period(previous, options))
 
     async def async_step_init(self, user_input=None):
         entry = self.config_entry

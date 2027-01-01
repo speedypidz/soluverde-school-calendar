@@ -1,6 +1,7 @@
 """Weekly class intervals and calendar-aware projections in local school time."""
 
-from datetime import datetime, time, timedelta
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
 import re
 
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -74,56 +75,194 @@ def merge_periods(periods):
     return merged
 
 
-def resolve(day, tz, week, closure, rotation, week_b, events):
-    changes = day_events(events, day)
-    if any(e["mode"] == "cancel" for e in changes):
-        return (), "cancelled"
-    extra = [e["period"] for e in changes]
-    if any(e["mode"] == "replace" for e in changes):
-        periods = extra
+DISPLAY = {"show_classes": True, "show_holidays": True, "show_public": True,
+           "show_bridges": True, "show_exceptions": True, "show_lunch": False,
+           "show_weeks": False}
+
+
+def save_period(previous, values):
+    """Later start dates archive the earlier version without recursive histories."""
+    result = dict(values)
+    history = list(previous.get("history", []))
+    start = values.get("valid_from")
+    if start and start > previous.get("valid_from", "") and previous.get("academy"):
+        old = {k: v for k, v in previous.items() if k not in DISPLAY and k != "history"}
+        end = (date.fromisoformat(start) - timedelta(days=1)).isoformat()
+        old["valid_until"] = min(end, old.get("valid_until", end))
+        history.append(old)
+    if history:
+        result["history"] = history
+    return result
+
+
+def period_for(versions, day):
+    """Dates are inclusive. In a gap keep the local calendar but omit classes."""
+    key = day.isoformat()
+    for version in reversed(versions):
+        if version.get("valid_from", "") <= key:
+            return version, key <= version.get("valid_until", "9999-12-31")
+    return versions[0], False
+
+
+NOON = time(12)
+VISIBILITY = {"class": "show_classes", "holiday": "show_holidays",
+              "public": "show_public", "bridge": "show_bridges",
+              "week": "show_weeks", "lunch": "show_lunch"}
+
+
+@dataclass(frozen=True, slots=True)
+class Event:
+    uid: str
+    kind: str
+    start: datetime
+    end: datetime
+    title: str = ""
+    all_day: bool = False
+
+    @property
+    def manual(self):
+        return self.kind not in VISIBILITY
+
+    def visible(self, options):
+        key = VISIBILITY.get(self.kind, "show_exceptions")
+        return options.get(key, DISPLAY[key])
+
+
+@dataclass(frozen=True, slots=True)
+class SchoolDay:
+    events: tuple
+    periods: tuple
+    reason: str | None
+    label: str | None
+    zone: str | None
+    school_known: bool
+    public_known: bool
+
+    def status(self, kind):
+        if not (self.public_known if kind == "public" else self.school_known):
+            return None
+        return any(e.kind == kind for e in self.events)
+
+    @property
+    def exceptions(self):
+        return tuple(e for e in self.events if e.manual)
+
+    def next_boundary(self, now):
+        midnight = datetime.combine(now.date() + timedelta(days=1), time.min, now.tzinfo)
+        return min((t for e in self.events for t in (e.start, e.end) if now < t < midnight),
+                   default=midnight)
+
+
+def halves(start, end):
+    if start < NOON < end:
+        return ((start, NOON), (NOON, end))
+    return ((start, end),)
+
+
+def build_day(day, tz, weekly, changes, *, zone=None, holiday=False, public=False,
+              bridge=False, public_name="", label="fixed"):
+    """Build the unfiltered calendar once. Only teaching events count as attendance."""
+    events = []
+    midnight = datetime.combine(day, time.min, tz)
+    tomorrow = midnight + timedelta(days=1)
+    noon = midnight.replace(hour=12)
+
+    def at(clock):
+        return datetime.combine(day, clock, tz)
+
+    def marker(kind, title=""):
+        events.append(Event(f"info:{kind}:{day}", kind, midnight, tomorrow, title, True))
+
+    if holiday:
+        marker("holiday")
+    if public:
+        marker("public", public_name)
+    if bridge and holiday is not None:
+        marker("bridge")
+    if label in ("A", "B") and day.weekday() == 0:
+        marker("week", label)
+
+    if weekly == ():
+        reason = "no_classes"
+    elif holiday:
+        reason = "school_holiday"
+    elif public:
+        reason = "public_holiday"
+    elif bridge:
+        reason = "school_bridge"
+    elif weekly is None or holiday is None or public is None:
+        reason = None
     else:
-        label = rotation.label(day) if rotation else "A"
-        periods = (week_b if label == "B" else week)[day.weekday()]
-        if label is None and periods != week_b[day.weekday()]:
-            return (), None
-        reason = closure(day) if periods else "no_classes"
-        if reason is None:
-            return (), None
-        if reason != "school_day":
-            if not extra:
-                return (), reason
-            periods = ()
-        periods = [*periods, *extra]
-    return tuple((datetime.combine(day, start, tz), datetime.combine(day, end, tz))
-                 for start, end in merge_periods(periods)), "school_day"
+        reason = "school_day"
+
+    cancelled = set()
+    replaced = set()
+    removed = set()
+    manual = []
+    for item in changes:
+        kind = item["mode"]
+        part = item.get("part", "day")
+        if kind == "cancel":
+            cancelled.update(("morning", "afternoon") if part == "day" else (part,))
+            start = noon if part == "afternoon" else datetime.combine(item["first"], time.min, tz)
+            end = noon if part == "morning" else datetime.combine(item["until"], time.min, tz)
+        else:
+            start, end = map(at, item["period"])
+            if kind == "replace":
+                replaced.add("morning" if start < noon else "afternoon")
+            if "original" in item:
+                removed.add(item["original"])
+        manual.append(Event(item["uid"], kind, start, end, item["reason"],
+                            kind == "cancel" and part == "day"))
+
+    if reason == "school_day":
+        for left, right in weekly:
+            for start, end in halves(left, right):
+                part = "morning" if start < NOON else "afternoon"
+                if part in cancelled or part in replaced or (start, end) in removed:
+                    continue
+                events.append(Event(f"class:{day}:{start:%H%M}-{end:%H%M}",
+                                    "class", at(start), at(end)))
+    for event in manual:
+        part = "morning" if event.start < noon else "afternoon"
+        if event.kind in ("cancel", "skip") or part not in cancelled:
+            events.append(event)
+
+    periods = tuple(merge_periods((e.start, e.end) for e in events
+                                  if e.kind in ("class", "add", "edit", "replace")))
+    if periods:
+        reason = "school_day"
+    elif len(cancelled) == 2 or reason == "school_day" or (cancelled and reason is not None):
+        reason = "cancelled"
+    for (_, left), (right, _) in zip(periods, periods[1:]):
+        if left <= noon <= right:
+            events.append(Event(f"info:lunch:{day}", "lunch", left, right))
+    return SchoolDay(tuple(sorted(events, key=lambda e: (e.start, not e.all_day, e.title, e.uid))), periods, reason,
+                     label, zone, holiday is not None, public is not None)
 
 
-def next_boundary(now, week, closure=lambda _: "school_day", rotation=None, week_b=(), events=()):
-    midnight = datetime.combine(now.date() + timedelta(days=1), time.min, now.tzinfo)
-    periods, _ = resolve(now.date(), now.tzinfo, week, closure, rotation, week_b, events)
-    boundaries = [t for pair in periods for t in pair]
-    for event in day_events(events, now.date()):
-        if event["mode"] != "cancel":
-            boundaries.extend(datetime.combine(now.date(), t, now.tzinfo) for t in event["period"])
-    return min((t for t in boundaries if t > now), default=midnight)
+def next_exception(events, today, daily):
+    for day in sorted({e["first"] for e in events if e["first"] > today}):
+        for item in daily(day).exceptions:
+            if item.start.date() == day:
+                return day, item.title[:255]
+    return None, None
 
 
-def project(now, week, closure, rotation=None, week_b=(), events=()):
-    """Never project a next event across a gap in calendar coverage."""
+def project(now, daily, configured):
+    """Read attendance directly from the calendar, stopping at unknown coverage."""
     result = dict.fromkeys(FLAGS + SENSORS)
-    if not any(week) and not any(week_b) and not any(e["until"] > now.date() for e in events):
+    if not configured:
         return result
-
-    def daily(day):
-        return resolve(day, now.tzinfo, week, closure, rotation, week_b, events)
 
     for offset in range(367):
         day = now.date() + timedelta(days=offset)
-        periods, reason = daily(day)
+        current = daily(day)
+        periods, reason = current.periods, current.reason
         if reason is None:
             if offset == 0:
-                tomorrow, status = daily(day + timedelta(days=1))
-                result["school_tomorrow"] = None if status is None else bool(tomorrow)
+                tomorrow = daily(day + timedelta(days=1))
+                result["school_tomorrow"] = None if tomorrow.reason is None else bool(tomorrow.periods)
             break
         if offset == 0:
             noon = datetime.combine(day, time(12), now.tzinfo)

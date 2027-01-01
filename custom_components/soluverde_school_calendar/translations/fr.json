@@ -36,11 +36,22 @@
           "friday": "Vendredi",
           "saturday": "Samedi",
           "sunday": "Dimanche",
-          "alternating": "Alterner les semaines A et B"
+          "alternating": "Alterner les semaines A et B",
+          "valid_from": "Début de validité (facultatif)",
+          "valid_until": "Fin de validité incluse (facultatif)",
+          "show_classes": "Afficher les cours",
+          "show_holidays": "Afficher les vacances scolaires",
+          "show_public": "Afficher les jours fériés",
+          "show_bridges": "Afficher les ponts scolaires",
+          "show_exceptions": "Afficher les exceptions individuelles",
+          "show_lunch": "Afficher les pauses déjeuner",
+          "show_weeks": "Afficher les semaines A/B le lundi"
         },
         "data_description": {
           "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Sans horaires ni exception à venir, les neuf capteurs de cours restent indisponibles.",
-          "alternating": "Les horaires ci-dessus seront ceux de la semaine A. La semaine B se règle à l’écran suivant."
+          "alternating": "Les horaires ci-dessus seront ceux de la semaine A. La semaine B se règle à l’écran suivant.",
+          "valid_from": "Choisissez une date de début plus tardive pour conserver les semaines antérieures. Garder la même date modifie la version en cours.",
+          "valid_until": "Laissez vide pour une durée indéterminée.\n\n**Affichage du calendrier**\n\nCes options modifient seulement les événements visibles dans le calendrier."
         },
         "description": "**Académie de l’établissement**"
       },
@@ -67,7 +78,9 @@
       "empty_name": "Saisissez un nom.",
       "duplicate_name": "Ce nom est déjà utilisé.",
       "no_data": "Aucune année scolaire en cours disponible.",
-      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30."
+      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30.",
+      "invalid_dates": "Vérifiez les dates. La fin doit être égale ou postérieure au début.",
+      "overlap": "Choisissez une date de début postérieure à la période archivée."
     },
     "abort": {
       "cannot_connect": "Données indisponibles. Vérifiez la connexion et réessayez dans cinq minutes.",
@@ -190,8 +203,8 @@
       }
     },
     "calendar": {
-      "exceptions": {
-        "name": "Exceptions scolaires"
+      "school_calendar": {
+        "name": "Calendrier scolaire"
       }
     }
   },
@@ -208,11 +221,22 @@
           "friday": "Vendredi",
           "saturday": "Samedi",
           "sunday": "Dimanche",
-          "alternating": "Alterner les semaines A et B"
+          "alternating": "Alterner les semaines A et B",
+          "valid_from": "Début de validité (facultatif)",
+          "valid_until": "Fin de validité incluse (facultatif)",
+          "show_classes": "Afficher les cours",
+          "show_holidays": "Afficher les vacances scolaires",
+          "show_public": "Afficher les jours fériés",
+          "show_bridges": "Afficher les ponts scolaires",
+          "show_exceptions": "Afficher les exceptions individuelles",
+          "show_lunch": "Afficher les pauses déjeuner",
+          "show_weeks": "Afficher les semaines A/B le lundi"
         },
         "data_description": {
           "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Sans horaires ni exception à venir, les neuf capteurs de cours restent indisponibles.",
-          "alternating": "Les horaires ci-dessus seront ceux de la semaine A. La semaine B se règle à l’écran suivant."
+          "alternating": "Les horaires ci-dessus seront ceux de la semaine A. La semaine B se règle à l’écran suivant.",
+          "valid_from": "Choisissez une date de début plus tardive pour conserver les semaines antérieures. Garder la même date modifie la version en cours.",
+          "valid_until": "Laissez vide pour une durée indéterminée.\n\n**Affichage du calendrier**\n\nCes options modifient seulement les événements visibles dans le calendrier."
         },
         "description": "**Académie de l’établissement**"
       },
@@ -250,7 +274,9 @@
       }
     },
     "error": {
-      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30."
+      "invalid_period": "Saisissez des créneaux entre 03:00 et 23:59, dans l’ordre et sans chevauchement. Exemple : 08:30-11:30, 13:30-16:30.",
+      "invalid_dates": "Vérifiez les dates. La fin doit être égale ou postérieure au début.",
+      "overlap": "Choisissez une date de début postérieure à la période archivée."
     }
   },
   "exceptions": {
@@ -265,6 +291,30 @@
     },
     "invalid_exception": {
       "message": "Indiquez un motif et une période valide. Un créneau doit rester sur la même journée, à partir de 03:00, heure de Paris."
+    },
+    "read_only": {
+      "message": "Les dates officielles, les pauses et les semaines A/B sont en lecture seule."
+    },
+    "same_day": {
+      "message": "Gardez le cours à la même date. Pour le déplacer, annulez-le et ajoutez un nouveau cours."
+    },
+    "same_half": {
+      "message": "Gardez le créneau dans sa demi-journée. Pour le déplacer de l’autre côté de midi, annulez-le puis ajoutez un cours."
+    },
+    "add_missing_times": {
+      "message": "Pour ajouter un cours supplémentaire, renseignez les heures de début et de fin. Pour une absence, choisissez « Absence ou annulation de cours » (cancel)."
+    },
+    "replace_missing_times": {
+      "message": "Pour modifier les horaires, indiquez les nouvelles heures de début et de fin. Pour une absence, choisissez « Absence ou annulation de cours » (cancel)."
+    },
+    "cancel_with_times": {
+      "message": "Pour une absence, retirez les heures de début et de fin. Choisissez la journée entière, le matin ou l’après-midi."
+    },
+    "invalid_cancel_range": {
+      "message": "Pour une demi-journée, laissez le dernier jour vide. Pour plusieurs jours, choisissez « Journée entière » et une date de fin égale ou postérieure à la date de début."
+    },
+    "cancel_fields_only": {
+      "message": "Pour ajouter un cours ou modifier les horaires, laissez « Journée entière » et retirez le dernier jour. Les heures définissent la période. Pour une absence, choisissez « Absence ou annulation de cours » (cancel)."
     }
   },
   "selector": {
@@ -276,16 +326,23 @@
     },
     "mode": {
       "options": {
-        "add": "Ajouter",
-        "replace": "Remplacer",
-        "cancel": "Annuler"
+        "add": "Cours supplémentaire",
+        "replace": "Modification des horaires",
+        "cancel": "Absence ou annulation de cours"
+      }
+    },
+    "part": {
+      "options": {
+        "day": "Journée entière",
+        "morning": "Matin",
+        "afternoon": "Après-midi"
       }
     }
   },
   "services": {
     "add_exception": {
       "name": "Ajouter une exception scolaire",
-      "description": "Annulez les cours sur un ou plusieurs jours, remplacez les horaires ou ajoutez un créneau.",
+      "description": "Annulez une journée ou une demi-journée, remplacez les horaires concernés ou ajoutez un créneau.",
       "fields": {
         "reason": {
           "name": "Motif"
@@ -297,13 +354,18 @@
           "name": "Dernier jour inclus (annulation uniquement)"
         },
         "mode": {
-          "name": "Action"
+          "name": "Type d’exception",
+          "description": "Pour une absence, choisissez « Absence ou annulation de cours » et laissez les heures vides. Les deux autres choix nécessitent une heure de début et de fin."
         },
         "start": {
           "name": "Début"
         },
         "end": {
           "name": "Fin"
+        },
+        "part": {
+          "name": "Période à annuler",
+          "description": "Pour une absence sur une seule date, choisissez Matin ou Après-midi. Pour un ajout ou une modification, laissez Journée entière. Les heures déterminent la période."
         }
       }
     },

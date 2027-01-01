@@ -21,6 +21,12 @@ add_exception:
         select:
           options: [cancel, replace, add]
           translation_key: mode
+    part:
+      default: day
+      selector:
+        select:
+          options: [day, morning, afternoon]
+          translation_key: part
     start:
       selector:
         time:
