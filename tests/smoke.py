@@ -14,6 +14,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from homeassistant import bootstrap, config_entries, runner
+from homeassistant.components.calendar import DATA_COMPONENT
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
@@ -237,6 +238,14 @@ async def start(folder, offline, attempts):
         assert second.options["monday"] == week["monday"]
         edit = await hass.config_entries.options.async_init(second.entry_id)
         confirm = await configure(edit["flow_id"], {"academy": "Strasbourg", **week})
+        assert confirm["step_id"] == "week_b", confirm
+        suggestions = {str(k): k.description["suggested_value"]
+                       for k in confirm["data_schema"].schema if k.description}
+        assert suggestions["tuesday"] == "10:00-12:00"
+        assert suggestions["anchor"] == "2027-01-04"
+        confirm = await configure(edit["flow_id"], {
+            "anchor": "2027-01-04", "tuesday": "10:00-12:00", "pause": True,
+        })
         assert confirm["step_id"] == "good_friday"
         assert second.runtime_data.region == "alsace_moselle"
         await configure(edit["flow_id"], {"good_friday": "open"})
@@ -254,7 +263,18 @@ async def start(folder, offline, attempts):
         }, blocking=True)
         assert entry.runtime_data.data["absence_reason"] == "cancelled"
         assert not second.runtime_data.data["exception_today"]
-        uid = next(iter(entry.runtime_data.rows))
+        calendar = hass.data[DATA_COMPONENT].get_entity(calendar_id)
+        now = datetime.now(UTC)
+        listed = await calendar.async_get_events(hass, now - timedelta(days=1), now + timedelta(days=1))
+        assert len(listed) == 1 and listed[0].all_day and listed[0].uid
+        uid = listed[0].uid
+        await calendar.async_update_event(uid, {
+            "summary": "Trip", "dtstart": datetime.combine(today, datetime.min.time(), UTC)
+            + timedelta(hours=9), "dtend": datetime.combine(today, datetime.min.time(), UTC)
+            + timedelta(hours=11),
+        })
+        assert entry.runtime_data.data["school_today"]
+        assert entry.runtime_data.data["exception_reason"] == "Trip"
         await hass.services.async_call(DOMAIN, "remove_exception", {**target, "uid": uid}, blocking=True)
         assert not entry.runtime_data.rows
         await hass.services.async_call("calendar", "create_event", {

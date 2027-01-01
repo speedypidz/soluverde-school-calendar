@@ -9,20 +9,20 @@ automations when each student has class, including half days and exceptions.
 
 ## Development status
 
-Preview **1.0.0-beta.3** for Home Assistant Core **2026.12.4** or later.
+Preview **1.0.0-beta.4** for Home Assistant Core **2026.12.4** or later.
 This preview covers metropolitan zones A, B and C only. It reports official
 holiday dates, excluding bridges, from midnight in Paris up to but excluding
-the return date. Alternating weeks and individual exceptions are not yet supported.
+the return date.
 Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
 ## Weekly timetable and upgrades
 
 Replace the integration folder, restart HA and keep existing profiles. Each
-profile has 23 entities. Open **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
+profile has 30 entities. Open **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
 Edit the academy and all seven days on one form. Existing schedules are retained.
 Use non-overlapping Paris times between 03:00 and 23:59, for example
 `08:25-11:35, 13:25-16:35`. Leave days without classes blank.
-A blank week leaves the nine timetable entities unavailable.
+With no timetable or current or future events, the nine class entities are unavailable.
 
 - School today and tomorrow combine the weekly schedule with school holidays,
   public holidays and bridges. Use an explicit `on` condition in automations.
@@ -33,6 +33,59 @@ A blank week leaves the nine timetable entities unavailable.
   coverage or 366 days. Unknown results are unavailable.
 - The reason for no classes prioritizes unscheduled days, then school holidays,
   public holidays and bridges. It shows School day on days with classes.
+
+## Alternating weeks
+
+Existing profiles keep their fixed schedule. In **Configure**, enable **Alternate weeks A and B**.
+The displayed times become week A. Choose any date in week A and adjust week B.
+Week B initially copies week A. Clear days without classes. Turning rotation off keeps A
+and removes B when saved.
+
+Weeks change on Mondays, including across New Year. With pause enabled, a full Monday
+through Friday school holiday does not advance the cycle. Use a recent reference date.
+Missing holiday coverage can make the cycle unavailable. Week sensors refer to the current
+and following calendar weeks.
+
+## Exception calendar
+
+In **Calendar**, create an event in the child’s **School exceptions** calendar.
+Use Paris time. Recurring events are unsupported.
+
+| Example title | Period | Effect |
+| --- | --- | --- |
+| Strike | All day, one or more days | Cancel all classes |
+| Field trip | 09:00–15:00 | Replace the day's schedule |
+| + Catch-up | Saturday 10:00–11:00 | Add a class |
+
+All-day cancellations take priority. Multiple replacements on the same day form the new schedule.
+Additions extend that schedule. Overlapping periods merge. Each timed event must stay on one
+Paris day from 03:00. An exceptional class can override official closures without changing
+the holiday sensors. Remove the event to restore normal hours.
+
+Sensors indicate exceptions today and tomorrow, today’s reason and the next start date after today.
+Titles are visible in Home Assistant and may be recorded in history. Keep them generic.
+Events are stored locally until the event or profile is removed.
+
+### Actions
+
+In **Developer tools → Actions**, target the child's calendar. Adjust the entity ID and date.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  day: "2027-01-09"
+  mode: add
+  reason: "Atelier"
+  start: "09:00:00"
+  end: "11:00:00"
+```
+
+Use `add` or `replace` with start and end times. Use `cancel` without times and with an optional
+inclusive `last_day`. Use `soluverde_school_calendar.remove_exception` with `uid` for one event.
+Calling `soluverde_school_calendar.clear_exceptions` with `confirm: true` deletes all past and future
+exceptions in the targeted calendar.
 
 ## Calendar sources
 

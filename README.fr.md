@@ -9,20 +9,20 @@ quand chaque élève a cours, y compris les demi-journées et les exceptions.
 
 ## Avancement
 
-Version de test **1.0.0-beta.3** pour Home Assistant Core **2026.12.4**
+Version de test **1.0.0-beta.4** pour Home Assistant Core **2026.12.4**
 ou ultérieur. Cette bêta couvre les zones A, B et C de métropole. Elle suit les
 dates officielles de vacances hors ponts, de minuit à Paris jusqu’à la veille
-de la reprise incluse. Les semaines A/B et les exceptions individuelles restent à venir.
+de la reprise incluse.
 Les données proviennent du [ministère de l’Éducation nationale](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
 ## Emploi du temps et mise à jour
 
 Remplacez le dossier de l’intégration et redémarrez HA sans supprimer les profils.
-Chaque profil compte 23 entités. Ouvrez **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
+Chaque profil compte 30 entités. Ouvrez **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
 Modifiez l’académie et les sept jours sur le même formulaire. Les horaires existants sont conservés.
 Utilisez l’heure de Paris entre 03:00 et 23:59, sans chevauchement, par exemple
 `08:25-11:35, 13:25-16:35`. Laissez les jours sans cours vides.
-Une semaine vide rend les neuf capteurs horaires indisponibles.
+Sans horaires ni événement en cours ou à venir, les neuf capteurs horaires sont indisponibles.
 
 - École aujourd’hui et École demain tiennent compte des horaires, des vacances,
   des jours fériés et des ponts. Testez explicitement l’état `on` dans les automatisations.
@@ -34,6 +34,62 @@ Une semaine vide rend les neuf capteurs horaires indisponibles.
   restent indisponibles.
 - Le motif indique en priorité un jour sans cours prévu, puis les vacances,
   les jours fériés et les ponts. Il affiche « Jour de classe » les jours de cours.
+
+## Semaines A et B
+
+La semaine fixe reste le réglage par défaut. Dans **Configure**, activez **Alternate weeks A and B**.
+Les horaires affichés deviennent la semaine A. Choisissez une date de semaine A, puis ajustez la semaine B.
+La première fois, la semaine B reprend les horaires de A. Effacez les jours sans cours.
+Désactiver l’alternance conserve A et supprime B lors de la validation.
+
+L’alternance change le lundi, même au changement d’année. Si la pause est activée,
+une semaine de vacances scolaires du lundi au vendredi ne fait pas avancer le cycle.
+Choisissez une date de référence proche de la rentrée. Si les données manquent pour compter
+les semaines, le cycle peut être indisponible. Les capteurs de semaine indiquent la semaine
+civile actuelle et la suivante.
+
+## Calendrier des exceptions
+
+Dans **Calendar**, créez un événement dans le calendrier **School exceptions** de l’enfant.
+Utilisez l’heure de Paris. Les événements récurrents ne sont pas pris en charge.
+
+| Exemple de titre | Période | Effet |
+| --- | --- | --- |
+| Grève | Journée entière, un ou plusieurs jours | Annule tous les cours |
+| Sortie | 09:00–15:00 | Remplace les horaires du jour |
+| + Rattrapage | 10:00–11:00 le samedi | Ajoute un créneau |
+
+Une annulation est prioritaire. Plusieurs remplacements le même jour forment ensemble le nouvel emploi du temps.
+Les ajouts se cumulent avec ces horaires. Les créneaux qui se chevauchent fusionnent.
+Chaque créneau doit rester dans une même journée à partir de 03:00. Un cours exceptionnel
+peut avoir lieu pendant une fermeture officielle, sans modifier les capteurs de vacances ou de jours fériés.
+Supprimez l’événement pour rétablir les horaires habituels.
+
+Les indicateurs signalent toute exception aujourd’hui ou demain, son motif aujourd’hui et
+la prochaine date de début après aujourd’hui. Les titres sont visibles dans Home Assistant et
+peuvent figurer dans l’historique. Préférez un motif générique. Les événements restent stockés
+localement jusqu’à suppression de l’événement ou du profil.
+
+### Actions
+
+Dans **Developer tools → Actions**, ciblez le calendrier de l’enfant. Adaptez l’identifiant et la date.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  day: "2027-01-09"
+  mode: add
+  reason: "Atelier"
+  start: "09:00:00"
+  end: "11:00:00"
+```
+
+Utilisez les modes `add` et `replace` avec heures de début et de fin, ou `cancel` sans horaires
+avec une date de fin `last_day` facultative et inclusive. Utilisez `soluverde_school_calendar.remove_exception`
+avec `uid` pour un événement ou `soluverde_school_calendar.clear_exceptions` avec `confirm: true`
+pour supprimer toutes les exceptions du calendrier ciblé, passées et futures.
 
 ## Sources du calendrier
 
