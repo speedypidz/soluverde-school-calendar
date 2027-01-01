@@ -21,7 +21,7 @@ from .exceptions import decode
 from .timetable import DAYS, Rotation, build_day, day_events, next_exception, parse_day, period_for, project
 
 _LOGGER = logging.getLogger(__name__)
-# Mainland API timestamps encode civil dates in France, even on a remote HA host.
+# The ministry encodes civil dates at Paris midnight, including overseas records.
 MINISTRY_TZ = ZoneInfo("Europe/Paris")
 
 

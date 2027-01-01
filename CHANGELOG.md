@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.0.0-beta.7 — Unreleased
+## 1.0.0-beta.8 — Unreleased
+
+- Support the 2026–27 calendars of the five overseas departments, Saint-Martin and Saint-Barthélemy.
+- Validate seven local public holiday feeds and handle local school closures independently.
+- Keep existing profiles, IDs and Home Assistant wall-clock times.
+
+## 1.0.0-beta.7
 
 - Add Corsica to academy selection with its own school dates and national public holidays.
 - Preserve existing profiles, timetable history and entity IDs.
