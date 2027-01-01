@@ -73,6 +73,60 @@ class CorsicaTests(unittest.TestCase):
                          {("Corse", date(2027, 5, d)) for d in (7, 8, 9)})
 
 
+class RegionalTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = [dict(row, location="Guadeloupe", zones="Guadeloupe")
+                     for row in sample()[:4]]
+        self.rows[0]["end_date"] = "2026-11-02T23:00Z"
+        self.rows[3].update(start_date="2027-03-24T23:00Z", end_date="2027-04-11T22:00Z")
+
+    def test_islands_share_breaks_only(self):
+        index = parse(self.rows, PARIS)
+        closures = bridge_index(self.rows, PARIS)
+        for name in ("Saint-Martin", "Saint-Barthélemy", "Guadeloupe"):
+            self.assertEqual(lookup(index, name, date(2027, 3, 25)), ("Guadeloupe", True))
+            self.assertFalse(lookup(index, name, date(2027, 4, 12))[1])
+            self.assertIn((name, date(2027, 5, 7)), closures)
+            self.assertEqual((name, date(2027, 3, 4)) in closures, name != "Saint-Barthélemy")
+            self.assertIsNone(lookup(index, name, date(2027, 7, 4))[1])
+
+    def test_no_inferred_coverage(self):
+        index = parse(sample() + self.rows[:-1], PARIS)
+        self.assertIsNone(lookup(index, "Guadeloupe", date(2027, 2, 8))[1])
+        self.assertTrue(lookup(index, "Paris", date(2027, 2, 8))[1])
+
+    def test_martinique_two_distinct_breaks(self):
+        rows = [dict(row, location="Martinique", zones="Martinique") for row in self.rows]
+        rows[0]["start_date"] = "2026-10-19T22:00Z"
+        rows[3].update(start_date="2027-03-23T23:00Z", end_date="2027-03-31T22:00Z")
+        index = parse(rows, PARIS)
+        for day, expected in (("2027-03-24", True), ("2027-04-01", False),
+                              ("2027-04-20", True), ("2027-05-03", False)):
+            self.assertIs(lookup(index, "Martinique", date.fromisoformat(day))[1], expected)
+
+    def test_guyane_ascension(self):
+        row = dict(self.rows[0], location="Guyane", zones="Guyane",
+                   description="Pont de l'Ascension", start_date="2027-04-28T22:00Z",
+                   end_date="2027-05-09T22:00Z")
+        closures = bridge_index([row], PARIS)
+        self.assertNotIn(("Guyane", date(2027, 4, 29)), closures)
+        self.assertIn(("Guyane", date(2027, 4, 30)), closures)
+        self.assertNotIn(("Guyane", date(2027, 5, 10)), closures)
+
+    def test_august_start_and_austral_summer(self):
+        rows = [dict(row, location="Réunion", zones="Réunion", start_date=start, end_date=end)
+                for row, (start, end) in zip(self.rows, [
+                    ("2026-10-09T22:00Z", "2026-10-25T23:00Z"),
+                    ("2026-12-18T23:00Z", "2027-01-31T23:00Z"),
+                    ("2027-03-15T23:00Z", "2027-03-29T22:00Z"),
+                    ("2027-05-04T22:00Z", "2027-05-18T22:00Z"),
+                ], strict=True)]
+        index = parse(rows, PARIS)
+        for day, expected in (("2026-08-17", None), ("2026-08-18", False),
+                              ("2027-01-31", True), ("2027-02-01", False)):
+            self.assertIs(lookup(index, "La Réunion", date.fromisoformat(day))[1], expected)
+
+
 class CalendarTests(unittest.TestCase):
     def setUp(self):
         self.rows = sample()
@@ -230,6 +284,20 @@ class HolidayTests(unittest.TestCase):
             "01-01", "03-29", "05-01", "05-06", "05-08", "05-17", "07-14",
             "08-15", "11-01", "11-11", "12-25"
         )}
+
+    def test_overseas_public_feeds(self):
+        for name, area, md in (
+            ("Guadeloupe", "guadeloupe", "05-27"), ("Martinique", "martinique", "05-22"),
+            ("Guyane", "guyane", "06-10"), ("La Réunion", "la-reunion", "12-20"),
+            ("Mayotte", "mayotte", "04-27"), ("Saint-Martin", "saint-martin", "05-28"),
+            ("Saint-Barthélemy", "saint-barthelemy", "10-09"),
+        ):
+            self.assertEqual(territory(location_options({"academy": name})["region"]), area)
+            with self.assertRaises(ValueError):
+                public_index(self.rows, area, 2027)
+            key = "2027-" + md
+            index = public_index({**self.rows, key: "Abolition"}, area, 2027)
+            self.assertTrue(public_state(index, area, date.fromisoformat(key)))
 
     def test_national(self):
         index = public_index(self.rows, "metropole", 2027)

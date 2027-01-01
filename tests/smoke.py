@@ -122,10 +122,6 @@ async def start(folder, offline, attempts):
         assert set(map(str, result["data_schema"].schema)) == {"name"}
         flow = hass.config_entries.flow
         result = await flow.async_configure(result["flow_id"], {"name": "Alex"})
-        snapshot = await hass.data[DOMAIN].store.async_load()
-        for row in snapshot["rows"]:
-            if row["zones"] not in ("Zone A", "Zone B", "Zone C", "Corse") and row["annee_scolaire"] in ("2025-2026", "2026-2027"):
-                print("Regional source", list(row.values()), flush=True)
         assert result["step_id"] == "timetable"
         assert not hass.config_entries.async_entries(DOMAIN)
         for lang, monday in (("en", "Monday"), ("fr", "Lundi")):
@@ -193,6 +189,13 @@ async def start(folder, offline, attempts):
         week = {"monday": "08:30-11:30, 13:30-16:30", "friday": "09:00-12:00"}
         for academy, region in (("Nancy-Metz", "alsace_moselle_no_friday"),
                                 ("Corse", "metropole"),
+                                ("Guadeloupe", "guadeloupe"),
+                                ("Saint-Martin", "saint-martin"),
+                                ("Saint-Barthélemy", "saint-barthelemy"),
+                                ("Guyane", "guyane"),
+                                ("Martinique", "martinique"),
+                                ("Mayotte", "mayotte"),
+                                ("La Réunion", "la-reunion"),
                                 ("Paris", "metropole")):
             values = {"academy": academy, **week}
             result = await configure(options["flow_id"], values)
@@ -207,8 +210,12 @@ async def start(folder, offline, attempts):
             assert entry.runtime_data.academy == academy
             assert entry.runtime_data.region == region
             assert entry.runtime_data.public.synced, region
-            if academy == "Corse":
-                assert entry.runtime_data.data["zone"] == "Corse"
+            if academy not in ("Nancy-Metz", "Paris"):
+                expected = {"Saint-Martin": "Guadeloupe", "Saint-Barthélemy": "Guadeloupe",
+                            "La Réunion": "Réunion"}.get(academy, academy)
+                assert entry.runtime_data.data["zone"] == expected, academy
+                assert entry.runtime_data.public.area == region
+                assert entry.runtime_data.data["school_holidays"] is not None
                 assert "department" not in entry.options
                 options = await hass.config_entries.options.async_init(entry.entry_id)
             if academy == "Nancy-Metz":

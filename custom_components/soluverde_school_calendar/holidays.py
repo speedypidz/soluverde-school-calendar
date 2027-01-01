@@ -2,6 +2,18 @@
 
 from datetime import date, timedelta
 
+# Territory-specific public holiday feed and annual abolition commemoration.
+OVERSEAS = {
+    "Guadeloupe": ("guadeloupe", (5, 27)),
+    "Saint-Martin": ("saint-martin", (5, 28)),
+    "Saint-Barthélemy": ("saint-barthelemy", (10, 9)),
+    "Martinique": ("martinique", (5, 22)),
+    "Guyane": ("guyane", (6, 10)),
+    "Mayotte": ("mayotte", (4, 27)),
+    "La Réunion": ("la-reunion", (12, 20)),
+}
+COMMEMORATIONS = dict(OVERSEAS.values())
+
 DEPARTMENTS = {
     "54": "Meurthe-et-Moselle (54)", "55": "Meuse (55)",
     "57": "Moselle (57)", "88": "Vosges (88)",
@@ -37,7 +49,7 @@ def location_options(values):
     academy = values["academy"]
     department = values.get("department")
     nancy, local = local_fields(academy, department)
-    result = {"academy": academy, "region": "metropole"}
+    result = {"academy": academy, "region": default_region(academy)}
     if nancy:
         if department not in DEPARTMENTS:
             return None
@@ -51,10 +63,14 @@ def location_options(values):
 
 
 def territory(region):
+    if region in COMMEMORATIONS:
+        return region
     return "metropole" if region == "metropole" else "alsace-moselle"
 
 
 def default_region(academy):
+    if academy in OVERSEAS:
+        return OVERSEAS[academy][0]
     return "alsace_moselle" if academy == "Strasbourg" else "metropole"
 
 
@@ -72,6 +88,8 @@ def public_index(rows, area, year):
     valid = {}
     for y, days in result.items():
         required = {(1, 1), (5, 1), (5, 8), (7, 14), (8, 15), (11, 1), (11, 11), (12, 25)}
+        if area in COMMEMORATIONS:
+            required.add(COMMEMORATIONS[area])
         local = area == "alsace-moselle"
         if local:
             required.add((12, 26))

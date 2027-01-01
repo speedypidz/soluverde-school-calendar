@@ -9,11 +9,29 @@ automations when each student has class, including half days and exceptions.
 
 ## Development status
 
-Preview **1.0.0-beta.7** for Home Assistant Core **2026.12.4** or later.
-This preview covers zones A, B, C and Corsica. It reports official
+Preview **1.0.0-beta.8** for Home Assistant Core **2026.12.4** or later.
+This preview covers zones A, B, C, Corsica and seven overseas territories. It reports official
 holiday dates, excluding bridges, from local midnight up to but excluding
 the return date.
 Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
+
+### Overseas calendars for 2026–27
+
+Choose **Academy or territory**. For Saint-Martin or Saint-Barthélemy, select the
+island itself to use its own public holidays. Both share the Guadeloupe school zone.
+Mid-Lent on 4 March 2027 is a school closure in Guadeloupe and Saint-Martin only.
+The school bridge sensor includes local closures. Use the local Home Assistant time zone.
+
+The integration checks the ministry feed against the following academic calendars.
+[Guadeloupe](https://www.ac-guadeloupe.fr/media/21487/download) includes the two islands.
+[Martinique](https://www.ac-martinique.fr/le-calendrier-scolaire-121727) has separate
+March and April breaks. [French Guiana](https://www.ac-guyane.fr/le-calendrier-scolaire-121444)
+starts its Ascension break on 30 April. [Réunion](https://www.ac-reunion.fr/le-calendrier-scolaire)
+and [Mayotte](https://www.education.gouv.fr/calendrier-scolaire-100148) start in August.
+
+Coverage ends after 3 July 2027 unless a validated return date is available.
+Mayotte currently has coverage through 22 August 2027. Later years require a
+new calendar review. Missing coverage leaves school holiday status unknown.
 
 ### Corsica
 
@@ -29,7 +47,7 @@ From beta 5, replace the files and restart Home Assistant. Keep your profiles.
 From earlier releases, record hours and exceptions before recreating profiles.
 The time zone in **Settings → System → General** sets local dates, noon and class times.
 Exceptions retain their wall-clock times. Restart after changing time zone. Mainland school
-holidays keep their official French dates. Overseas school calendars are not yet supported.
+holidays keep their official French dates.
 
 Use non-overlapping local times between 03:00 and 23:59, for example
 `08:25-11:35, 13:25-16:35`. Leave days without classes blank.

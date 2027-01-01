@@ -9,11 +9,29 @@ quand chaque élève a cours, y compris les demi-journées et les exceptions.
 
 ## Avancement
 
-Version de test **1.0.0-beta.7** pour Home Assistant Core **2026.12.4**
-ou ultérieur. Cette bêta couvre les zones A, B, C et la Corse. Elle suit les
+Version de test **1.0.0-beta.8** pour Home Assistant Core **2026.12.4**
+ou ultérieur. Cette bêta couvre les zones A, B, C, la Corse et sept territoires ultramarins. Elle suit les
 dates officielles de vacances hors ponts, de minuit local jusqu’à la veille
 de la reprise incluse.
 Les données proviennent du [ministère de l’Éducation nationale](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
+
+### Outre-mer pour 2026-2027
+
+Dans **Académie ou territoire**, sélectionnez directement Saint-Martin ou Saint-Barthélemy
+pour obtenir les jours fériés de l’île. Ces deux territoires partagent la zone scolaire
+de Guadeloupe. La mi-carême du 4 mars 2027 concerne la Guadeloupe et Saint-Martin uniquement.
+Le capteur de pont scolaire inclut les fermetures locales. Utilisez le fuseau local dans Home Assistant.
+
+L’intégration compare le flux national aux calendriers des académies.
+La [Guadeloupe](https://www.ac-guadeloupe.fr/media/21487/download) couvre les deux îles.
+La [Martinique](https://www.ac-martinique.fr/le-calendrier-scolaire-121727) distingue
+deux périodes en mars et avril. En [Guyane](https://www.ac-guyane.fr/le-calendrier-scolaire-121444),
+le pont de l’Ascension commence le 30 avril. À [La Réunion](https://www.ac-reunion.fr/le-calendrier-scolaire)
+et à [Mayotte](https://www.education.gouv.fr/calendrier-scolaire-100148), la rentrée a lieu en août.
+
+Sans date de reprise validée, la couverture s’arrête après le 3 juillet 2027.
+Mayotte est actuellement couverte jusqu’au 22 août 2027 inclus. Les années suivantes
+nécessitent une nouvelle vérification. Hors couverture, l’état des vacances reste inconnu.
 
 ### Corse
 
@@ -30,7 +48,6 @@ Depuis une version antérieure, notez vos horaires et exceptions avant de recré
 Le fuseau de **Settings → System → General** détermine les horaires, les dates locales et midi.
 Les exceptions conservent leurs heures locales. Après un changement de fuseau, redémarrez
 Home Assistant. Les vacances métropolitaines conservent les dates officielles françaises.
-Cette version ne propose pas encore les calendriers scolaires ultramarins.
 
 Utilisez l’heure locale entre 03:00 et 23:59, sans chevauchement, par exemple
 `08:25-11:35, 13:25-16:35`. Laissez les jours sans cours vides.
