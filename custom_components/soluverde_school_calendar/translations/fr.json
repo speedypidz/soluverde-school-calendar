@@ -35,12 +35,32 @@
           "thursday": "Jeudi",
           "friday": "Vendredi",
           "saturday": "Samedi",
+          "sunday": "Dimanche",
+          "alternating": "Alterner les semaines A et B"
+        },
+        "data_description": {
+          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Sans horaires ni exception à venir, les neuf capteurs de cours restent indisponibles.",
+          "alternating": "Les horaires ci-dessus seront ceux de la semaine A. La semaine B se règle à l’écran suivant."
+        },
+        "description": "**Académie de l’établissement**"
+      },
+      "week_b": {
+        "title": "Semaine B et alternance",
+        "description": "Choisissez une date de semaine A. Vérifiez les horaires de la semaine B et videz les jours sans cours.",
+        "data": {
+          "anchor": "Date en semaine A",
+          "pause": "Suspendre pendant les semaines complètes de vacances",
+          "monday": "Lundi",
+          "tuesday": "Mardi",
+          "wednesday": "Mercredi",
+          "thursday": "Jeudi",
+          "friday": "Vendredi",
+          "saturday": "Samedi",
           "sunday": "Dimanche"
         },
         "data_description": {
-          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles."
-        },
-        "description": "**Académie de l’établissement**"
+          "pause": "Une semaine est ignorée si le lundi, le mardi, le mercredi, le jeudi et le vendredi sont en vacances scolaires."
+        }
       }
     },
     "error": {
@@ -94,6 +114,12 @@
       },
       "school_afternoon": {
         "name": "École cet après-midi"
+      },
+      "exception_today": {
+        "name": "Exception aujourd’hui"
+      },
+      "exception_tomorrow": {
+        "name": "Exception demain"
       }
     },
     "sensor": {
@@ -125,8 +151,34 @@
           "school_holiday": "Vacances scolaires",
           "public_holiday": "Jour férié",
           "school_bridge": "Pont scolaire",
-          "no_classes": "Aucun cours prévu"
+          "no_classes": "Aucun cours prévu",
+          "cancelled": "Cours annulés"
         }
+      },
+      "current_week": {
+        "name": "Semaine scolaire actuelle",
+        "state": {
+          "A": "A",
+          "B": "B",
+          "fixed": "Semaine fixe"
+        }
+      },
+      "next_week": {
+        "name": "Semaine scolaire suivante",
+        "state": {
+          "A": "A",
+          "B": "B",
+          "fixed": "Semaine fixe"
+        }
+      },
+      "exception_reason": {
+        "name": "Motif de l’exception du jour"
+      },
+      "next_exception": {
+        "name": "Prochaine exception"
+      },
+      "next_exception_reason": {
+        "name": "Motif de la prochaine exception"
       }
     },
     "button": {
@@ -135,6 +187,11 @@
       },
       "refresh_public": {
         "name": "Actualiser les jours fériés"
+      }
+    },
+    "calendar": {
+      "exceptions": {
+        "name": "Exceptions scolaires"
       }
     }
   },
@@ -150,10 +207,12 @@
           "thursday": "Jeudi",
           "friday": "Vendredi",
           "saturday": "Samedi",
-          "sunday": "Dimanche"
+          "sunday": "Dimanche",
+          "alternating": "Alterner les semaines A et B"
         },
         "data_description": {
-          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles."
+          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Sans horaires ni exception à venir, les neuf capteurs de cours restent indisponibles.",
+          "alternating": "Les horaires ci-dessus seront ceux de la semaine A. La semaine B se règle à l’écran suivant."
         },
         "description": "**Académie de l’établissement**"
       },
@@ -170,6 +229,24 @@
         "data": {
           "good_friday": "L’établissement est-il fermé le Vendredi saint ?"
         }
+      },
+      "week_b": {
+        "title": "Semaine B et alternance",
+        "description": "Choisissez une date de semaine A. Vérifiez les horaires de la semaine B et videz les jours sans cours.",
+        "data": {
+          "anchor": "Date en semaine A",
+          "pause": "Suspendre pendant les semaines complètes de vacances",
+          "monday": "Lundi",
+          "tuesday": "Mardi",
+          "wednesday": "Mercredi",
+          "thursday": "Jeudi",
+          "friday": "Vendredi",
+          "saturday": "Samedi",
+          "sunday": "Dimanche"
+        },
+        "data_description": {
+          "pause": "Une semaine est ignorée si le lundi, le mardi, le mercredi, le jeudi et le vendredi sont en vacances scolaires."
+        }
       }
     },
     "error": {
@@ -179,6 +256,15 @@
   "exceptions": {
     "refresh_failed": {
       "message": "Échec de l’actualisation. Les données précédentes restent disponibles si elles sont en cache."
+    },
+    "unknown_event": {
+      "message": "Événement introuvable pour ce profil."
+    },
+    "no_repeat": {
+      "message": "Utilisez un événement sans répétition."
+    },
+    "invalid_exception": {
+      "message": "Indiquez un motif et une période valide. Un créneau doit rester sur la même journée, à partir de 03:00, heure de Paris."
     }
   },
   "selector": {
@@ -186,6 +272,57 @@
       "options": {
         "closed": "Oui, l’établissement est fermé",
         "open": "Non, l’établissement est ouvert"
+      }
+    },
+    "mode": {
+      "options": {
+        "add": "Ajouter",
+        "replace": "Remplacer",
+        "cancel": "Annuler"
+      }
+    }
+  },
+  "services": {
+    "add_exception": {
+      "name": "Ajouter une exception scolaire",
+      "description": "Annulez les cours sur un ou plusieurs jours, remplacez les horaires ou ajoutez un créneau.",
+      "fields": {
+        "reason": {
+          "name": "Motif"
+        },
+        "day": {
+          "name": "Date"
+        },
+        "last_day": {
+          "name": "Dernier jour inclus (annulation uniquement)"
+        },
+        "mode": {
+          "name": "Action"
+        },
+        "start": {
+          "name": "Début"
+        },
+        "end": {
+          "name": "Fin"
+        }
+      }
+    },
+    "remove_exception": {
+      "name": "Supprimer une exception scolaire",
+      "description": "Supprimez un événement par son identifiant.",
+      "fields": {
+        "uid": {
+          "name": "Identifiant de l’événement"
+        }
+      }
+    },
+    "clear_exceptions": {
+      "name": "Effacer les exceptions scolaires",
+      "description": "Supprimez toutes les exceptions du profil sélectionné, y compris les événements passés.",
+      "fields": {
+        "confirm": {
+          "name": "Confirmer la suppression"
+        }
       }
     }
   }

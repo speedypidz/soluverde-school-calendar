@@ -1,7 +1,7 @@
 """Share one ministry snapshot across entries and recompute locally at midnight."""
 
 import asyncio
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import logging
 from zoneinfo import ZoneInfo
 
@@ -16,7 +16,8 @@ from .const import DOMAIN, URL
 from .school_engine import local_date, lookup, parse
 from .holidays import bridge_index, default_region, public_state, territory
 from .public_data import PublicData
-from .timetable import DAYS, next_boundary, parse_day, project
+from .exceptions import decode, next_exception
+from .timetable import DAYS, Rotation, day_events, next_boundary, parse_day, project
 
 _LOGGER = logging.getLogger(__name__)
 PARIS = ZoneInfo("Europe/Paris")
@@ -122,6 +123,27 @@ class CalendarCoordinator(DataUpdateCoordinator):
         self.public = self.source.public[area]
         self.week = tuple(parse_day(entry.options.get(day, "")) for day in DAYS)
         self.cancel_boundary = None
+        self.options = entry.options
+        self.week_b = tuple(parse_day(entry.options["week_b"].get(day, "")) for day in DAYS) \
+            if entry.options.get("alternating") else ()
+        self.store = Store(hass, 1, DOMAIN + ".exceptions." + entry.entry_id)
+        self.rows = {}
+        self.events = []
+        self.edit_lock = asyncio.Lock()
+
+    def set_rows(self, rows):
+        events = [decode(row) for row in rows.values()]
+        self.rows, self.events = rows, events
+
+    def rotation(self):
+        if not self.week_b:
+            return None
+        holiday = None
+        if self.options.get("pause"):
+            def holiday(day):
+                return lookup(self.source.index, self.academy, day)[1]
+        return Rotation(date.fromisoformat(self.options["anchor"]), holiday)
+
 
     def closure(self, day):
         holiday = lookup(self.source.index, self.academy, day)[1]
@@ -143,7 +165,17 @@ class CalendarCoordinator(DataUpdateCoordinator):
         zone, current = lookup(self.source.index, self.academy, today)
         _, tomorrow = lookup(self.source.index, self.academy, today + timedelta(days=1))
         next_day = today + timedelta(days=1)
-        return {**project(now, self.week, self.closure),
+        rotation = self.rotation()
+        changes = day_events(self.events, today)
+        next_date, next_reason = next_exception(self.events, today)
+        return {**project(now, self.week, self.closure, rotation, self.week_b, self.events),
+                "current_week": rotation.label(today) if rotation else "fixed",
+                "next_week": rotation.label(today + timedelta(days=7)) if rotation else "fixed",
+                "exception_today": bool(changes),
+                "exception_tomorrow": bool(day_events(self.events, next_day)),
+                "exception_reason": " / ".join(e["reason"] for e in changes)[:255] or None,
+                "next_exception": next_date,
+                "next_exception_reason": next_reason,
                 "public_holiday": public_state(self.public.index, self.region, today),
                 "public_holiday_tomorrow": public_state(self.public.index, self.region, next_day),
                 "school_bridge": None if current is None else (self.academy, today) in self.source.bridges,
@@ -163,19 +195,26 @@ class CalendarCoordinator(DataUpdateCoordinator):
         for profile in tuple(self.source.profiles):
             if not public or profile.public is self.public:
                 profile.async_set_updated_data(profile.snapshot())
+                profile.schedule()
         return success
 
     async def _async_update_data(self):
         await self.source.refresh()
         await self.public.refresh(self.source.today())
+        if self.cancel_boundary:
+            self.schedule()
         return self.snapshot()
 
     def schedule(self):
         self.source.profiles.add(self)
-        boundary = next_boundary(dt_util.utcnow().astimezone(PARIS), self.week)
+        if self.cancel_boundary:
+            self.cancel_boundary()
+        boundary = next_boundary(dt_util.utcnow().astimezone(PARIS), self.week,
+                                 self.closure, self.rotation(), self.week_b, self.events)
         self.cancel_boundary = async_track_point_in_time(self.hass, self.on_boundary, boundary)
 
     async def on_boundary(self, now):
+        self.cancel_boundary = None
         self.async_set_updated_data(self.snapshot())
         self.schedule()
 

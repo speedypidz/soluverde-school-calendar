@@ -13,7 +13,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(SchoolBinarySensor(entry, key) for key in (
         "school_holidays", "school_holidays_tomorrow", "stale", "public_stale",
         "public_holiday", "public_holiday_tomorrow",
-        "school_bridge", "school_bridge_tomorrow", *FLAGS,
+        "school_bridge", "school_bridge_tomorrow", "exception_today", "exception_tomorrow", *FLAGS,
     ))
 
 

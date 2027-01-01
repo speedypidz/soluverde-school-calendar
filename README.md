@@ -9,20 +9,20 @@ automations when each student has class, including half days and exceptions.
 
 ## Development status
 
-Preview **1.0.0-beta.3** for Home Assistant Core **2026.12.4** or later.
+Preview **1.0.0-beta.4** for Home Assistant Core **2026.12.4** or later.
 This preview covers metropolitan zones A, B and C only. It reports official
 holiday dates, excluding bridges, from midnight in Paris up to but excluding
-the return date. Alternating weeks and individual exceptions are not yet supported.
+the return date.
 Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
 ## Weekly timetable and upgrades
 
 Replace the integration folder, restart HA and keep existing profiles. Each
-profile has 23 entities. Open **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
+profile has 31 entities. Open **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
 Edit the academy and all seven days on one form. Existing schedules are retained.
 Use non-overlapping Paris times between 03:00 and 23:59, for example
 `08:25-11:35, 13:25-16:35`. Leave days without classes blank.
-A blank week leaves the nine timetable entities unavailable.
+With no timetable or current or future events, the nine class entities are unavailable.
 
 - School today and tomorrow combine the weekly schedule with school holidays,
   public holidays and bridges. Use an explicit `on` condition in automations.
@@ -33,6 +33,154 @@ A blank week leaves the nine timetable entities unavailable.
   coverage or 366 days. Unknown results are unavailable.
 - The reason for no classes prioritizes unscheduled days, then school holidays,
   public holidays and bridges. It shows School day on days with classes.
+
+## Alternating weeks
+
+Existing profiles keep their fixed schedule. In **Configure**, enable **Alternate weeks A and B**.
+The displayed times become week A. Choose any date in week A and adjust week B.
+Week B initially copies week A. Clear days without classes. Turning rotation off keeps A
+and removes B when saved.
+
+Weeks change on Mondays, including across New Year. With pause enabled, a full Monday
+through Friday school holiday does not advance the cycle. Use a recent reference date.
+Missing holiday coverage can make the cycle unavailable. Week sensors refer to the current
+and following calendar weeks.
+
+## Exception calendar
+
+In **Calendar**, create an event in the child’s **School exceptions** calendar.
+Use Paris time. Recurring events are unsupported.
+
+| Example title | Period | Effect |
+| --- | --- | --- |
+| Strike | All day, one or more days | Cancel all classes |
+| Field trip | 09:00–15:00 | Replace the day's schedule |
+| + Catch-up | Saturday 10:00–11:00 | Add a class |
+
+All-day cancellations take priority. Multiple replacements on the same day form the new schedule.
+Additions extend that schedule. Overlapping periods merge. Each timed event must stay on one
+Paris day from 03:00. An exceptional class can override official closures without changing
+the holiday sensors. Remove the event to restore normal hours.
+
+Sensors report exceptions today and tomorrow and today's reason.
+**Next exception** and **Reason for next exception** show the date and reason for the first
+event starting after today. On the same date, all-day events come first, then the earliest
+timed event. Both sensors are unavailable when there are no future events.
+
+Titles are visible in Home Assistant and may be recorded in history. Keep them generic.
+Events are stored locally until the event or profile is removed.
+
+### Actions
+
+In **Developer tools → Actions**, switch to YAML mode. Copy one block at a time and replace `calendar.alex_school_exceptions` with the child’s calendar entity ID. Adjust the dates before running the action.
+
+**An all-day cancellation requires no times.** Only `day` and `reason` are required in `data`. Use a short reason that can appear in the calendar and history.
+
+| Goal | Mode | Fields in addition to `day` and `reason` |
+| --- | --- | --- |
+| Cancel one day | `cancel` by default | None |
+| Cancel several days | `cancel` | `last_day` inclusive |
+| Replace the day's schedule | `replace` | `start` and `end` |
+| Add a period | `add` | `start` and `end` |
+
+Timed events start at 03:00 or later and end on the same day in Paris time. All-day cancellations take priority over timed events.
+
+#### Cancel one day without times
+
+All classes on Monday 11 January are cancelled. The usual schedule resumes the next day.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  day: "2027-01-11"
+  reason: "Strike"
+```
+
+#### Cancel today’s classes
+
+Home Assistant evaluates the date when the action runs. This example assumes its time zone is Europe/Paris.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  day: "{{ now().date().isoformat() }}"
+  reason: "Absent"
+```
+
+#### Cancel consecutive days
+
+This covers 18, 19 and 20 January. Omit both `start` and `end`.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  mode: "cancel"
+  day: "2027-01-18"
+  last_day: "2027-01-20"
+  reason: "School closure"
+```
+
+#### Keep morning classes only
+
+This period replaces the whole day on 21 January. For an afternoon absence, specify when the child **still has class**.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  mode: "replace"
+  day: "2027-01-21"
+  reason: "Morning only"
+  start: "08:25:00"
+  end: "11:35:00"
+```
+
+#### Add a Saturday class
+
+The workshop on Saturday 9 January extends any existing schedule. The action adds the `+` prefix automatically.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  mode: "add"
+  day: "2027-01-09"
+  reason: "Workshop"
+  start: "09:00:00"
+  end: "11:00:00"
+```
+
+#### Remove one exception
+
+Find the calendar in **Developer tools → States**. Verify the title and date before replacing the placeholder with the `uid` attribute. This identifies the current or next event. For another event, open it directly in **Calendar**.
+
+```yaml
+action: soluverde_school_calendar.remove_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  uid: "REPLACE_WITH_UID"
+```
+
+#### Clear all exceptions for one child
+
+**This deletes every past and future exception in the targeted calendar.** Check the entity ID before confirming. Weekly schedules and A/B rotation are preserved.
+
+```yaml
+action: soluverde_school_calendar.clear_exceptions
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  confirm: true
+```
 
 ## Calendar sources
 

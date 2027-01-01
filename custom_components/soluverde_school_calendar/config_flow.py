@@ -3,7 +3,7 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
-from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
+from homeassistant.helpers.selector import DateSelector, SelectSelector, SelectSelectorConfig
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import DOMAIN
@@ -22,6 +22,13 @@ EXAMPLES = (
 
 def profile_fields(names, values):
     fields = {vol.Required("academy"): vol.In(names)}
+    fields.update(day_fields(values))
+    fields[vol.Required("alternating", default=values.get("alternating", False))] = bool
+    return fields
+
+
+def day_fields(values):
+    fields = {}
     choices = list(EXAMPLES)
     for day in DAYS:
         value = values.get(day, "").strip()
@@ -44,16 +51,49 @@ class LocalHolidaySteps:
     async def _profile(self, values, errors, previous=None):
         self._pending = {"academy": values["academy"]}
         self._previous = previous or {}
-        self._week = {}
+        self._week = self._validate_days(values, errors)
+        if errors:
+            return None
+        if values.get("alternating"):
+            return await self.async_step_week_b()
+        return await self._local_steps()
+
+    @staticmethod
+    def _validate_days(values, errors):
+        week = {}
         for day in DAYS:
             value = values.get(day, "").strip()
             try:
                 if parse_day(value):
-                    self._week[day] = value
+                    week[day] = value
             except ValueError:
                 errors[day] = "invalid_period"
-        if errors:
-            return None
+        return week
+
+    async def async_step_week_b(self, user_input=None):
+        values = self._previous.get("week_b", self._week) if user_input is None else user_input
+        errors = {}
+        if user_input is not None:
+            week_b = self._validate_days(values, errors)
+            if not errors:
+                self._week.update(alternating=True, week_b=week_b, anchor=values["anchor"],
+                                  pause=values.get("pause", False))
+                return await self._local_steps()
+        fields = {
+            vol.Required("anchor"): DateSelector(),
+            vol.Required("pause", default=values.get("pause", self._previous.get("pause", False))): bool,
+            **day_fields(values),
+        }
+        suggested = dict(values)
+        if user_input is None and "anchor" in self._previous:
+            suggested["anchor"] = self._previous["anchor"]
+        return self.async_show_form(
+            step_id="week_b", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(fields), suggested),
+        )
+
+    async def _local_steps(self):
+        values = self._pending
         nancy, local = local_fields(values["academy"])
         if nancy:
             return await self.async_step_department()
@@ -107,7 +147,7 @@ class TimetableOptions(LocalHolidaySteps, config_entries.OptionsFlowWithReload):
         values = {**entry.options, **previous} if user_input is None else user_input
         errors = {}
         if user_input is not None:
-            result = await self._profile(values, errors, previous)
+            result = await self._profile(values, errors, {**entry.options, **previous})
             if result is not None:
                 return result
         fields = profile_fields(names, values)
