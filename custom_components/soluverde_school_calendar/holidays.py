@@ -1,7 +1,6 @@
 """Pure date rules for public holidays and official school closures."""
 
 from datetime import date, timedelta
-from unicodedata import normalize
 
 DEPARTMENTS = {
     "54": "Meurthe-et-Moselle (54)", "55": "Meuse (55)",
@@ -101,24 +100,3 @@ def public_state(index, region, day):
             and day.weekday() == 4 and day + timedelta(days=3) in days):
         return False
     return day in days
-
-
-def bridge_index(rows, tz, local_date):
-    bridges = set()
-    for row in rows:
-        if row.get("zones") not in ("Zone A", "Zone B", "Zone C"):
-            continue
-        if row.get("population") not in (None, "", "-", "Élèves", "Elèves", "Eleves"):
-            continue
-        if not row["description"].casefold().strip().startswith("pont "):
-            continue
-        start = local_date(row["start_date"], tz)
-        end = local_date(row["end_date"], tz)
-        span = (end - start).days
-        if not 0 <= span <= 14:
-            raise ValueError("Invalid school bridge interval")
-        academy = normalize("NFC", row["location"].strip())
-        # Multi-day records end at resumption. A zero-length record marks a day.
-        for offset in range(max(1, span)):
-            bridges.add((academy, start + timedelta(days=offset)))
-    return bridges

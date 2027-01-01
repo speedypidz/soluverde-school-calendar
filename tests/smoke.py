@@ -188,6 +188,7 @@ async def start(folder, offline, attempts):
         assert invalid["errors"] == {"monday": "invalid_period"}, invalid
         week = {"monday": "08:30-11:30, 13:30-16:30", "friday": "09:00-12:00"}
         for academy, region in (("Nancy-Metz", "alsace_moselle_no_friday"),
+                                ("Corse", "metropole"),
                                 ("Paris", "metropole")):
             values = {"academy": academy, **week}
             result = await configure(options["flow_id"], values)
@@ -202,6 +203,10 @@ async def start(folder, offline, attempts):
             assert entry.runtime_data.academy == academy
             assert entry.runtime_data.region == region
             assert entry.runtime_data.public.synced, region
+            if academy == "Corse":
+                assert entry.runtime_data.data["zone"] == "Corse"
+                assert "department" not in entry.options
+                options = await hass.config_entries.options.async_init(entry.entry_id)
             if academy == "Nancy-Metz":
                 options = await hass.config_entries.options.async_init(entry.entry_id)
                 previous = {str(k): k.description["suggested_value"]

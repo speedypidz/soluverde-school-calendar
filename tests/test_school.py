@@ -10,9 +10,9 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "custom_components" / "soluverde_school_calendar"
 sys.path.insert(0, str(PACKAGE))
-from school_engine import lookup, parse, local_date
+from school_engine import bridge_index, lookup, parse, local_date
 from holidays import location_options, profile_location
-from holidays import bridge_index, default_region, public_index, public_state, territory
+from holidays import default_region, public_index, public_state, territory
 
 PARIS = ZoneInfo("Europe/Paris")
 
@@ -30,6 +30,47 @@ def sample():
                  description="Vacances", annee_scolaire="2026-2027",
                  start_date=start, end_date=end)
             for i, (start, end) in enumerate(spans)]
+
+
+class CorsicaTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = [dict(row, location="Corse", zones="Corse") for row in sample()[:4]]
+        self.rows[2].update(start_date="2027-02-12T23:00Z", end_date="2027-02-28T23:00Z")
+        self.rows[3].update(start_date="2027-04-09T22:00Z", end_date="2027-04-25T22:00Z")
+
+    def test_isolated_territories(self):
+        index = parse(self.rows + sample(), PARIS)
+        day = date(2027, 2, 8)
+        self.assertEqual(lookup(index, "Corse", day), ("Corse", False))
+        self.assertEqual(lookup(index, "Paris", day), ("Zone C", True))
+        self.assertEqual(location_options({"academy": "Corse"}),
+                         {"academy": "Corse", "region": "metropole"})
+
+    def test_partial_coverage(self):
+        index = parse(self.rows, PARIS)
+        for day, expected in (("2027-02-13", True), ("2027-03-01", False),
+                              ("2027-04-10", True), ("2027-04-26", False),
+                              ("2027-07-03", True), ("2027-07-04", None),
+                              ("2027-09-01", None)):
+            self.assertIs(lookup(index, "Corse", date.fromisoformat(day))[1], expected)
+
+    def test_full_export_extends_coverage(self):
+        summer = dict(sample()[-1], location="Corse", zones="Corse")
+        index = parse(self.rows + [summer], PARIS)
+        self.assertTrue(lookup(index, "Corse", date(2027, 8, 15))[1])
+        self.assertIsNone(lookup(index, "Corse", date(2027, 9, 2))[1])
+
+    def test_incomplete_or_conflicting_export(self):
+        for changes in ({"population": "Enseignants"}, {"zones": "Zone B"},
+                        {"location": "Paris"}, {"end_date": "2027-04-24T22:00Z"}):
+            with self.assertRaises(ValueError):
+                parse(self.rows[:3] + [dict(self.rows[3], **changes)], PARIS)
+
+    def test_ascension(self):
+        row = dict(self.rows[0], description="Pont de l'Ascension",
+                   start_date="2027-05-06T22:00Z", end_date="2027-05-09T22:00Z")
+        self.assertEqual(bridge_index([row], PARIS),
+                         {("Corse", date(2027, 5, d)) for d in (7, 8, 9)})
 
 
 class CalendarTests(unittest.TestCase):
@@ -173,13 +214,13 @@ class CalendarTests(unittest.TestCase):
     def test_punctual_bridge(self):
         row = dict(self.rows[0], description="Pont de l'Ascension",
                    start_date="2027-05-06T22:00Z", end_date="2027-05-06T22:00Z")
-        self.assertEqual(bridge_index([row], PARIS, local_date), {("Paris", date(2027, 5, 7))})
+        self.assertEqual(bridge_index([row], PARIS), {("Paris", date(2027, 5, 7))})
 
     def test_interval_and_staff(self):
         row = dict(self.rows[0], description="Pont de l'Ascension",
                    start_date="2026-05-13T22:00Z", end_date="2026-05-17T22:00Z")
         rows = [row, dict(row, location="Other", population="Enseignants")]
-        self.assertEqual(bridge_index(rows, PARIS, local_date),
+        self.assertEqual(bridge_index(rows, PARIS),
                          {("Paris", date(2026, 5, d)) for d in range(14, 18)})
 
 

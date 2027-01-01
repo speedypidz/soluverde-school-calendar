@@ -48,7 +48,7 @@
           "show_weeks": "Show A/B weeks on Mondays"
         },
         "data_description": {
-          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nHome Assistant local time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Corsica, select Corse in the academy list. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nHome Assistant local time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
           "alternating": "These times will be week A. Set week B on the next screen.",
           "valid_from": "Use a later start to keep earlier weeks. Keeping the same start edits the current version.",
           "valid_until": "Leave blank for no end date.\n\n**Calendar display**\n\nThese switches only change which events appear in Calendar."
@@ -233,7 +233,7 @@
           "show_weeks": "Show A/B weeks on Mondays"
         },
         "data_description": {
-          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nHome Assistant local time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Corsica, select Corse in the academy list. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nHome Assistant local time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
           "alternating": "These times will be week A. Set week B on the next screen.",
           "valid_from": "Use a later start to keep earlier weeks. Keeping the same start edits the current version.",
           "valid_until": "Leave blank for no end date.\n\n**Calendar display**\n\nThese switches only change which events appear in Calendar."

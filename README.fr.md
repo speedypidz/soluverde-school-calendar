@@ -9,11 +9,19 @@ quand chaque élève a cours, y compris les demi-journées et les exceptions.
 
 ## Avancement
 
-Version de test **1.0.0-beta.6** pour Home Assistant Core **2026.12.4**
-ou ultérieur. Cette bêta couvre les zones A, B et C de métropole. Elle suit les
+Version de test **1.0.0-beta.7** pour Home Assistant Core **2026.12.4**
+ou ultérieur. Cette bêta couvre les zones A, B, C et la Corse. Elle suit les
 dates officielles de vacances hors ponts, de minuit local jusqu’à la veille
 de la reprise incluse.
 Les données proviennent du [ministère de l’Éducation nationale](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
+
+### Corse
+
+Choisissez **Corse** dans la liste des académies. Les jours fériés nationaux s’appliquent.
+Le [calendrier académique](https://www.ac-corse.fr/calendrier-scolaire-122048)
+confirme quatre périodes de vacances et le début des vacances d’été le 3 juillet 2027.
+Tant que le ministère ne publie pas la période estivale complète, la couverture
+s’arrête après cette date. Ajoutez en exception les fermetures locales absentes du flux.
 
 ## Mise à jour et emploi du temps
 
