@@ -3,21 +3,12 @@
     "step": {
       "user": {
         "title": "Créer un calendrier scolaire",
-        "description": "**Profil scolaire**",
+        "description": "**Profil scolaire**\n\nChoisissez un nom unique. Vous pourrez ensuite sélectionner l’académie et saisir les horaires.",
         "data": {
-          "name": "Nom du calendrier",
-          "academy": "Académie",
-          "monday": "Lundi",
-          "tuesday": "Mardi",
-          "wednesday": "Mercredi",
-          "thursday": "Jeudi",
-          "friday": "Vendredi",
-          "saturday": "Samedi",
-          "sunday": "Dimanche"
+          "name": "Nom du calendrier"
         },
         "data_description": {
-          "name": "Obligatoire. Nom unique du profil, par exemple Alex.",
-          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles."
+          "name": "Obligatoire. Nom unique du profil, par exemple Alex."
         }
       },
       "department": {
@@ -33,6 +24,23 @@
         "data": {
           "good_friday": "L’établissement est-il fermé le Vendredi saint ?"
         }
+      },
+      "timetable": {
+        "title": "Académie et emploi du temps",
+        "data": {
+          "academy": "Académie",
+          "monday": "Lundi",
+          "tuesday": "Mardi",
+          "wednesday": "Mercredi",
+          "thursday": "Jeudi",
+          "friday": "Vendredi",
+          "saturday": "Samedi",
+          "sunday": "Dimanche"
+        },
+        "data_description": {
+          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Si toute la semaine est vide, les neuf capteurs de l’emploi du temps restent indisponibles."
+        },
+        "description": "**Académie de l’établissement**"
       }
     },
     "error": {

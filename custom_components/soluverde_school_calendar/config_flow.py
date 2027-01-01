@@ -129,6 +129,25 @@ class SchoolFlow(LocalHolidaySteps, config_entries.ConfigFlow, domain=DOMAIN):
         return TimetableOptions()
 
     async def async_step_user(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            name = user_input["name"].strip()
+            if not name:
+                errors["name"] = "empty_name"
+            elif any(e.title.casefold() == name.casefold() for e in self._async_current_entries()):
+                errors["name"] = "duplicate_name"
+            else:
+                self._name = name
+                return await self.async_step_timetable()
+        return self.async_show_form(
+            step_id="user", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required("name"): str}), user_input or {}
+            ),
+        )
+
+    async def async_step_timetable(self, user_input=None):
+        """Keep the text input for the name out of the timetable dialog."""
         source = shared(self.hass)
         try:
             await source.refresh()
@@ -139,20 +158,14 @@ class SchoolFlow(LocalHolidaySteps, config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="no_data")
         errors = {}
         if user_input is not None:
-            name = user_input["name"].strip()
-            if not name:
-                errors["name"] = "empty_name"
-            elif any(e.title.casefold() == name.casefold() for e in self._async_current_entries()):
-                errors["name"] = "duplicate_name"
             if user_input["academy"] not in names:
                 errors["base"] = "no_data"
-            self._name = name
             result = await self._profile(user_input, errors)
             if result is not None:
                 return result
         values = user_input or {}
-        fields = {vol.Required("name"): str, **profile_fields(names, values)}
+        fields = profile_fields(names, values)
         return self.async_show_form(
-            step_id="user", errors=errors,
+            step_id="timetable", errors=errors,
             data_schema=self.add_suggested_values_to_schema(vol.Schema(fields), values),
         )

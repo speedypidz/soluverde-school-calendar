@@ -114,16 +114,23 @@ async def start(folder, offline, attempts):
             "soluverde_school_calendar", context={"source": config_entries.SOURCE_USER}
         )
         assert result["type"] == "form", result
+        assert set(map(str, result["data_schema"].schema)) == {"name"}
+        flow = hass.config_entries.flow
+        result = await flow.async_configure(result["flow_id"], {"name": "Alex"})
+        assert result["step_id"] == "timetable"
+        assert not hass.config_entries.async_entries(DOMAIN)
         for lang, monday in (("en", "Monday"), ("fr", "Lundi")):
-            for category, step in (("config", "user"), ("options", "init")):
+            for category, step in (("config", "timetable"), ("options", "init")):
                 labels = await async_get_translations(hass, lang, category, [DOMAIN])
                 prefix = f"component.{DOMAIN}.{category}.step.{step}"
                 assert labels[f"{prefix}.data.monday"] == monday
                 assert "08:25-11:35, 13:25-16:35" in labels[f"{prefix}.data_description.academy"]
-        setup_fields = set(map(str, result["data_schema"].schema))
-        initial = {"name": "Alex", "academy": "Paris",
+        result_fields = list(map(str, result["data_schema"].schema))
+        assert result_fields[0] == "academy" and "name" not in result_fields
+        setup_fields = set(result_fields)
+        initial = {"academy": "Paris",
                    "monday": "08:25-11:35, 13:25-16:35", "wednesday": "08:25-11:35"}
-        for day in setup_fields - {"name", "academy"}:
+        for day in setup_fields - {"academy"}:
             selector = result["data_schema"].schema[day]
             assert selector.config["custom_value"]
             assert initial["monday"] in selector.config["options"]
@@ -154,7 +161,7 @@ async def start(folder, offline, attempts):
             assert data["public_last_sync"] is None
         options = await hass.config_entries.options.async_init(entry.entry_id)
         assert options["type"] == "form", options
-        assert setup_fields == {"name", *map(str, options["data_schema"].schema)}
+        assert result_fields == list(map(str, options["data_schema"].schema))
         configure = hass.config_entries.options.async_configure
         cleared = await configure(options["flow_id"], {"academy": "Paris"})
         assert cleared["type"] == "create_entry", cleared
@@ -196,8 +203,12 @@ async def start(folder, offline, attempts):
         assert "department" not in entry.options
         flow = hass.config_entries.flow
         local = await flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+        local = await flow.async_configure(local["flow_id"], {"name": "alex"})
+        assert local["errors"] == {"name": "duplicate_name"}
+        local = await flow.async_configure(local["flow_id"], {"name": "Test"})
+        assert local["step_id"] == "timetable"
         local = await flow.async_configure(local["flow_id"], {
-            "name": "Test", "academy": "Strasbourg", **week,
+            "academy": "Strasbourg", **week,
         })
         assert local["step_id"] == "good_friday"
         assert set(map(str, local["data_schema"].schema)) == {"good_friday"}

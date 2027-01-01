@@ -135,10 +135,10 @@ class CalendarTests(unittest.TestCase):
         for lang in ("en", "fr"):
             strings = json.loads((PACKAGE / "translations" / f"{lang}.json").read_text(
                 encoding="utf-8"))
-            setup = strings["config"]["step"]["user"]
+            setup = strings["config"]["step"]["timetable"]
+            self.assertEqual(set(strings["config"]["step"]["user"]["data"]), {"name"})
             edit = strings["options"]["step"]["init"]
-            self.assertEqual(setup["data_description"]["academy"],
-                             edit["data_description"]["academy"])
+            self.assertEqual(setup, edit)
             for step in (setup, edit):
                 self.assertTrue(step["description"].startswith("**"))
                 help_text = step["data_description"]["academy"]

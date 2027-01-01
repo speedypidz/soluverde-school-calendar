@@ -66,7 +66,7 @@ beta 2 build, combine both warnings with **OR** to keep monitoring both feeds.
 1. Copy `custom_components/soluverde_school_calendar` to the same path under
    your HA configuration directory. Restart Home Assistant.
 2. Open **Settings → Devices & services → Add integration → SoluVerde – School Calendar**.
-3. Enter a unique profile name and choose an academy. On the same form, pick a preset for each day or enter your own times. Leave days without classes blank. Use **Add service** for another child and **Configure** to edit a profile.
+3. Enter a unique profile name and click **Submit**. On the next screen, choose an academy and pick a preset for each day or enter your own times. Leave days without classes blank. Use **Add service** for another child and **Configure** to edit a profile.
 4. Check the academy, zone, six binary calendar indicators and the four diagnostics and two buttons.
    Keep production automations disconnected while testing.
 
