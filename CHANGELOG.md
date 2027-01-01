@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.0.0-beta.8 — Unreleased
+## 1.0.0-beta.9 — Unreleased
+
+- Add local school calendars for Saint-Pierre-et-Miquelon, French Polynesia and New Caledonia.
+- Include Wallis-et-Futuna for 2026. Leave 2027 school dates unknown pending publication.
+- Use four territory-specific public feeds and supplement missing local holidays.
+
+## 1.0.0-beta.8
 
 - Support the 2026–27 calendars of the five overseas departments, Saint-Martin and Saint-Barthélemy.
 - Validate seven local public holiday feeds and handle local school closures independently.

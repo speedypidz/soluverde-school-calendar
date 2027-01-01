@@ -2,6 +2,11 @@
 
 from datetime import date, timedelta
 
+if __package__:
+    from .territories import AREAS, supplement
+else:
+    from territories import AREAS, supplement
+
 # Territory-specific public holiday feed and annual abolition commemoration.
 OVERSEAS = {
     "Guadeloupe": ("guadeloupe", (5, 27)),
@@ -63,12 +68,14 @@ def location_options(values):
 
 
 def territory(region):
-    if region in COMMEMORATIONS:
+    if region in COMMEMORATIONS or region in AREAS.values():
         return region
     return "metropole" if region == "metropole" else "alsace-moselle"
 
 
 def default_region(academy):
+    if academy in AREAS:
+        return AREAS[academy]
     if academy in OVERSEAS:
         return OVERSEAS[academy][0]
     return "alsace_moselle" if academy == "Strasbourg" else "metropole"
@@ -104,6 +111,7 @@ def public_index(rows, area, year):
             for day in movable
         ):
             continue
+        supplement(area, y, days)
         valid[y] = days
     if year not in valid:
         raise ValueError("Incomplete current year")

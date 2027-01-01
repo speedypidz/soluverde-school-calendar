@@ -4,6 +4,11 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from unicodedata import normalize
 
+if __package__:
+    from .territories import CALENDARS, local_school
+else:
+    from territories import CALENDARS, local_school
+
 
 # https://www.ac-corse.fr/calendrier-scolaire-122048
 # The ministry export omits summer until the next return date is known.
@@ -70,6 +75,8 @@ def pupil_zone(row):
         return None
     zone = row.get("zones")
     location = (row.get("location") or "").strip()
+    if location in CALENDARS:
+        return None
     if zone in REGIONAL_YEAR or location in REGIONAL_YEAR:
         return zone if location == zone and zone in REGIONAL_YEAR else None
     if location == "Corse":
@@ -142,6 +149,8 @@ def parse(rows, tz):
 
 def lookup(index, academy, day: date):
     """Return zone and holiday status. None means insufficient coverage."""
+    if academy in CALENDARS:
+        return local_school(academy, day)
     if academy in REGIONAL_SOURCE:
         current = index.get((academy, 2026))
         if current:

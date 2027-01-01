@@ -9,6 +9,7 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from .const import DOMAIN
 from .timetable import DAYS, DISPLAY, parse_day, save_period
 from .coordinator import shared
+from .territories import AREAS
 from .holidays import DEPARTMENTS, local_fields, location_options, profile_location
 
 
@@ -159,7 +160,7 @@ class TimetableOptions(LocalHolidaySteps, config_entries.OptionsFlowWithReload):
         entry = self.config_entry
         source = shared(self.hass)
         previous = profile_location(entry.data, entry.options)
-        names = sorted(set(source.choices(source.index)) | {previous["academy"]})
+        names = sorted(set(source.choices(source.index)) | set(AREAS) | {previous["academy"]})
         values = {**entry.options, **previous} if user_input is None else user_input
         errors = {}
         if user_input is not None:
@@ -210,7 +211,7 @@ class SchoolFlow(LocalHolidaySteps, config_entries.ConfigFlow, domain=DOMAIN):
             await source.refresh()
         except UpdateFailed:
             return self.async_abort(reason="cannot_connect")
-        names = source.choices(source.index)
+        names = sorted(set(source.choices(source.index)) | set(AREAS))
         if not names:
             return self.async_abort(reason="no_data")
         errors = {}

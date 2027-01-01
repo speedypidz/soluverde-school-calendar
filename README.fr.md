@@ -9,11 +9,33 @@ quand chaque élève a cours, y compris les demi-journées et les exceptions.
 
 ## Avancement
 
-Version de test **1.0.0-beta.8** pour Home Assistant Core **2026.12.4**
-ou ultérieur. Cette bêta couvre les zones A, B, C, la Corse et sept territoires ultramarins. Elle suit les
+Version de test **1.0.0-beta.9** pour Home Assistant Core **2026.12.4**
+ou ultérieur. Cette bêta couvre les zones A, B, C, la Corse et onze territoires ultramarins (couverture partielle). Elle suit les
 dates officielles de vacances hors ponts, de minuit local jusqu’à la veille
 de la reprise incluse.
 Les données proviennent du [ministère de l’Éducation nationale](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
+
+### Calendriers locaux de la bêta 9
+
+Dans **Académie ou territoire**, sélectionnez la collectivité. Les dates scolaires
+ci-dessous sont intégrées à cette version. Actualiser le flux national ne les prolonge pas.
+Les jours fériés sont synchronisés séparément et complétés par les fêtes locales.
+Réglez Home Assistant sur le fuseau de l’école. Hors période, les vacances restent inconnues.
+
+| Territoire | Période vérifiée, bornes incluses | Particularité |
+| --- | --- | --- |
+| Saint-Pierre-et-Miquelon | 02/09/2026 – 01/09/2027 | Pont le 7 mai 2027 |
+| Polynésie française | 11/08/2026 – 23/08/2027 | Grandes vacances dès le 3 juillet pour les écoles et CJA, le 4 pour les collèges et lycées |
+| Nouvelle-Calédonie | 19/12/2026 – 13/02/2028 | Rentrée le 15 février 2027 |
+| Wallis-et-Futuna | 16/02/2026 – 31/12/2026 | Dates scolaires 2027 en attente. Les jours fériés restent disponibles. |
+
+[Saint-Pierre-et-Miquelon](https://www.ac-spm.fr/spip.php?article54=) ·
+[SPM 2027](https://www.ac-spm.fr/spip.php?article61=) ·
+[Polynésie](https://eps.education.pf/calendrier-scolaire/cal-scolaire/) ·
+[Nouvelle-Calédonie](https://www.ac-noumea.nc/spip.php?id_article=24&page=imprimer) ·
+[Wallis-et-Futuna](https://data.ac-wf.wf/Calendrier-scolaire-2025.html) ·
+[NC – 24/09](https://leginova.gouv.nc/textes-consolides/arrete-hcr-3893-t-du-02-05-1991) ·
+[WF – art. 50](https://www.wallis-et-futuna.gouv.fr/contenu/telechargement/14506/119308/file/AIT%20avec%20signature%20-%20MAJ%20DU%2020%20-03-2025.pdf)
 
 ### Outre-mer pour 2026-2027
 
