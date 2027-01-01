@@ -168,7 +168,8 @@ class TimetableOptions(LocalHolidaySteps, config_entries.OptionsFlowWithReload):
                 return result
         fields = profile_fields(names, values)
         schema = self.add_suggested_values_to_schema(vol.Schema(fields), values)
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors,
+                                    description_placeholders={"time_zone": self.hass.config.time_zone})
 
 
 class SchoolFlow(LocalHolidaySteps, config_entries.ConfigFlow, domain=DOMAIN):
@@ -223,5 +224,6 @@ class SchoolFlow(LocalHolidaySteps, config_entries.ConfigFlow, domain=DOMAIN):
         fields = profile_fields(names, values)
         return self.async_show_form(
             step_id="timetable", errors=errors,
+            description_placeholders={"time_zone": self.hass.config.time_zone},
             data_schema=self.add_suggested_values_to_schema(vol.Schema(fields), values),
         )

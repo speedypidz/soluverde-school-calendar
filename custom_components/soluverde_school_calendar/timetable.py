@@ -20,7 +20,7 @@ def parse_day(value):
         if not match:
             raise ValueError("Invalid time range")
         start, end = map(time.fromisoformat, match.groups())
-        # Keep boundaries outside the Paris clock-change window.
+        # Keep the supported school day starting at 03:00 local time.
         if start < time(3) or start >= end or (periods and start < periods[-1][1]):
             raise ValueError("Invalid or overlapping class periods")
         periods.append((start, end))

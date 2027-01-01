@@ -28,7 +28,13 @@ async def async_setup(hass, config):
             vol.Optional("start"): cv.time,
             vol.Optional("end"): cv.time,
         },
-        "remove_exception": {vol.Required("uid"): cv.string},
+        "remove_exception": {
+            vol.Optional("uid"): cv.string,
+            vol.Optional("day"): cv.date,
+            vol.Optional("last_day"): cv.date,
+            vol.Optional("part", default="day"): vol.In(["day", "morning", "afternoon"]),
+            vol.Optional("mode"): vol.In(["next"]),
+        },
         "clear_exceptions": {vol.Required("confirm"): vol.All(bool, vol.In([True]))},
     }
     for name, schema in actions.items():

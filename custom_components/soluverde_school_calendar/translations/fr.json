@@ -48,12 +48,12 @@
           "show_weeks": "Afficher les semaines A/B le lundi"
         },
         "data_description": {
-          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Sans horaires ni exception à venir, les neuf capteurs de cours restent indisponibles.",
+          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure locale de Home Assistant, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Sans horaires ni exception à venir, les neuf capteurs de cours restent indisponibles.",
           "alternating": "Les horaires ci-dessus seront ceux de la semaine A. La semaine B se règle à l’écran suivant.",
           "valid_from": "Choisissez une date de début plus tardive pour conserver les semaines antérieures. Garder la même date modifie la version en cours.",
           "valid_until": "Laissez vide pour une durée indéterminée.\n\n**Affichage du calendrier**\n\nCes options modifient seulement les événements visibles dans le calendrier."
         },
-        "description": "**Académie de l’établissement**"
+        "description": "**Académie de l’établissement**\\n\\nFuseau horaire de Home Assistant · {time_zone}"
       },
       "week_b": {
         "title": "Semaine B et alternance",
@@ -233,12 +233,12 @@
           "show_weeks": "Afficher les semaines A/B le lundi"
         },
         "data_description": {
-          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure de Paris, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Sans horaires ni exception à venir, les neuf capteurs de cours restent indisponibles.",
+          "academy": "**Zone scolaire et jours fériés**\n\nLa zone scolaire et les jours fériés sont déterminés automatiquement. Pour Nancy-Metz ou Strasbourg, validez pour préciser les règles locales.\n\n**Emploi du temps hebdomadaire**\n\nHeure locale de Home Assistant, format 24 h. Choisissez un horaire ou saisissez le vôtre.\n\n- Journée complète  08:25-11:35, 13:25-16:35\n- Demi-journée  08:25-11:35\n- Journée continue  08:25-16:35\n\n**Jours sans cours**\n\nLaissez les jours sans cours vides. Sans horaires ni exception à venir, les neuf capteurs de cours restent indisponibles.",
           "alternating": "Les horaires ci-dessus seront ceux de la semaine A. La semaine B se règle à l’écran suivant.",
           "valid_from": "Choisissez une date de début plus tardive pour conserver les semaines antérieures. Garder la même date modifie la version en cours.",
           "valid_until": "Laissez vide pour une durée indéterminée.\n\n**Affichage du calendrier**\n\nCes options modifient seulement les événements visibles dans le calendrier."
         },
-        "description": "**Académie de l’établissement**"
+        "description": "**Académie de l’établissement**\\n\\nFuseau horaire de Home Assistant · {time_zone}"
       },
       "department": {
         "title": "Académie de Nancy-Metz",
@@ -290,7 +290,7 @@
       "message": "Utilisez un événement sans répétition."
     },
     "invalid_exception": {
-      "message": "Indiquez un motif et une période valide. Un créneau doit rester sur la même journée, à partir de 03:00, heure de Paris."
+      "message": "Indiquez un motif et une période valide. Un créneau doit rester sur la même journée, à partir de 03:00, heure locale de Home Assistant."
     },
     "read_only": {
       "message": "Les dates officielles, les pauses et les semaines A/B sont en lecture seule."
@@ -315,6 +315,12 @@
     },
     "cancel_fields_only": {
       "message": "Pour ajouter un cours ou modifier les horaires, laissez « Journée entière » et retirez le dernier jour. Les heures définissent la période. Pour une absence, choisissez « Absence ou annulation de cours » (cancel)."
+    },
+    "remove_selection": {
+      "message": "Choisissez une date, la prochaine exception ou un identifiant. Pour plusieurs jours, sélectionnez Journée entière et une fin au plus tôt le premier jour."
+    },
+    "ambiguous_exception": {
+      "message": "Plusieurs exceptions correspondent. Précisez la demi-journée ou supprimez directement l’événement dans le calendrier. Aucune modification effectuée."
     }
   },
   "selector": {
@@ -336,6 +342,11 @@
         "day": "Journée entière",
         "morning": "Matin",
         "afternoon": "Après-midi"
+      }
+    },
+    "removal": {
+      "options": {
+        "next": "Prochaine exception après aujourd’hui"
       }
     }
   },
@@ -371,10 +382,22 @@
     },
     "remove_exception": {
       "name": "Supprimer une exception scolaire",
-      "description": "Supprimez un événement par son identifiant.",
+      "description": "Choisissez une date, la prochaine exception ou un identifiant. Les autres jours de la même absence sont conservés si vous indiquez une date.",
       "fields": {
+        "day": {
+          "name": "Date"
+        },
+        "last_day": {
+          "name": "Dernier jour inclus (journées entières)"
+        },
+        "part": {
+          "name": "Période à rétablir"
+        },
+        "mode": {
+          "name": "Sans date"
+        },
         "uid": {
-          "name": "Identifiant de l’événement"
+          "name": "Identifiant de l’événement (avancé)"
         }
       }
     },

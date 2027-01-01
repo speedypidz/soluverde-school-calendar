@@ -7,7 +7,10 @@ import unittest
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "custom_components" /
                     "soluverde_school_calendar"))
-from exceptions import PARIS, decode
+from zoneinfo import ZoneInfo
+from exceptions import decode, remove
+
+PARIS = ZoneInfo("Europe/Paris")
 from timetable import next_exception as upcoming
 from timetable import period_for, save_period, Rotation, build_day, day_events, parse_day, project as forecast
 
@@ -138,3 +141,49 @@ class RotationTests(unittest.TestCase):
         for args in (("Trip", "12:00", "10:00"), ("+",), ("",), ("Trip", "02:30")):
             with self.assertRaises(ValueError):
                 event(*args)
+
+class RemovalTests(unittest.TestCase):
+    def setUp(self):
+        self.row = {"all_day": True, "summary": "Absent", "start": "2027-01-04",
+                    "end": "2027-01-09"}
+        self.rows = {"one": self.row}
+
+    def change(self, **kw):
+        events = [dict(decode(row), uid=uid) for uid, row in self.rows.items()]
+        return remove(self.rows, events, NOW.date(), **kw)
+
+    def test_restore_half_in_middle(self):
+        kept = list(self.change(day=date(2027, 1, 6), part="morning").values())
+        self.assertEqual([(e["start"], e["end"], e.get("part")) for e in kept], [
+            ("2027-01-04", "2027-01-06", None),
+            ("2027-01-06", "2027-01-07", "afternoon"),
+            ("2027-01-07", "2027-01-09", None)])
+        self.assertEqual(self.row["end"], "2027-01-09")
+
+    def test_restore_end_of_range(self):
+        result = self.change(day=date(2027, 1, 7), last_day=date(2027, 1, 8))
+        self.assertEqual(result, {"one": {**self.row, "end": "2027-01-07"}})
+
+    def test_ambiguous_and_invalid(self):
+        self.rows["two"] = self.row.copy()
+        with self.assertRaisesRegex(ValueError, "ambiguous_exception"):
+            self.change(day=NOW.date())
+        for kw in ({}, {"uid": "one", "day": NOW.date()}, {"mode": "next", "part": "morning"},
+                   {"last_day": NOW.date()}, {"day": NOW.date(), "last_day": date(2026, 1, 1)}):
+            with self.assertRaisesRegex(ValueError, "remove_selection"):
+                self.change(**kw)
+        self.assertEqual(len(self.rows), 2)
+
+    def test_next_excludes_today(self):
+        with self.assertRaisesRegex(ValueError, "unknown_event"):
+            self.change(mode="next")
+        self.rows["two"] = {**self.row, "start": "2027-01-12", "end": "2027-01-13"}
+        self.assertEqual(self.change(mode="next"), {"one": self.row})
+
+    def test_local_time_and_date(self):
+        row = {"all_day": False, "summary": "Workshop", "start": "2027-01-03T22:00:00+00:00",
+               "end": "2027-01-03T23:00:00+00:00", "time_zone": "Pacific/Noumea"}
+        decoded = decode(row)
+        self.assertEqual(decoded["first"], NOW.date())
+        self.assertEqual(decoded["period"][0].hour, 9)
+        self.assertEqual(decode(row, ZoneInfo("America/Guadeloupe"))["first"], date(2027, 1, 3))

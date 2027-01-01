@@ -21,7 +21,8 @@ from .exceptions import decode
 from .timetable import DAYS, Rotation, build_day, day_events, next_exception, parse_day, period_for, project
 
 _LOGGER = logging.getLogger(__name__)
-PARIS = ZoneInfo("Europe/Paris")
+# Mainland API timestamps encode civil dates in France, even on a remote HA host.
+MINISTRY_TZ = ZoneInfo("Europe/Paris")
 
 
 class SchoolData:
@@ -39,8 +40,12 @@ class SchoolData:
         self.next_try = None
         self.loaded = False
 
+    @property
+    def tz(self):
+        return dt_util.get_default_time_zone()
+
     def today(self):
-        return dt_util.utcnow().astimezone(PARIS).date()
+        return dt_util.utcnow().astimezone(self.tz).date()
 
     def choices(self, index):
         today = self.today()
@@ -59,9 +64,9 @@ class SchoolData:
                         if stamp.tzinfo is None or stamp > dt_util.utcnow():
                             raise ValueError("Invalid cache timestamp")
                         self.index = await self.hass.async_add_executor_job(
-                            parse, cached["rows"], PARIS
+                            parse, cached["rows"], MINISTRY_TZ
                         )
-                        self.bridges = bridge_index(cached["rows"], PARIS, local_date)
+                        self.bridges = bridge_index(cached["rows"], MINISTRY_TZ, local_date)
                         self.synced = stamp
                     except (KeyError, ValueError, TypeError, AttributeError):
                         self.index = {}
@@ -80,7 +85,7 @@ class SchoolData:
                     async with async_get_clientsession(self.hass).get(URL) as response:
                         response.raise_for_status()
                         rows = await response.json(content_type=None)
-                index = await self.hass.async_add_executor_job(parse, rows, PARIS)
+                index = await self.hass.async_add_executor_job(parse, rows, MINISTRY_TZ)
                 if not self.choices(index) or not set(self.choices(self.index)) <= set(
                     self.choices(index)
                 ):
@@ -89,7 +94,7 @@ class SchoolData:
                 if any(key not in index and value[1][-1][1] > today
                        for key, value in self.index.items()):
                     raise ValueError("Calendar coverage regressed")
-                bridges = bridge_index(rows, PARIS, local_date)
+                bridges = bridge_index(rows, MINISTRY_TZ, local_date)
                 await self.store.async_save({"rows": rows, "synced": now.isoformat()})
             except (ClientError, TimeoutError, ValueError, KeyError, TypeError,
                     AttributeError, OSError) as exc:
@@ -110,12 +115,13 @@ def shared(hass):
 
 
 class CalendarCoordinator(DataUpdateCoordinator):
-    """Refresh locally every hour at class boundaries and Paris midnight."""
+    """Refresh locally every hour at class boundaries and local midnight."""
 
     def __init__(self, hass, entry):
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=entry,
                          update_interval=timedelta(hours=1))
         self.source = shared(hass)
+        self.tz = self.source.tz
         self.options = entry.options
         self.cancel_boundary = None
         self.versions = []
@@ -207,16 +213,17 @@ class CalendarCoordinator(DataUpdateCoordinator):
                 weekly = None
         changes = [*self._single.get(day, ()), *day_events(self._ranges, day)]
         return build_day(
-            day, PARIS, weekly, changes, zone=zone,
+            day, self.tz, weekly, changes, zone=zone,
             holiday=holiday, public=public, bridge=(academy, day) in self.source.bridges,
             public_name=index[day.year][day] if public else "", label=label,
         )
 
     def snapshot(self):
-        now = dt_util.utcnow().astimezone(PARIS)
+        now = dt_util.utcnow().astimezone(self.tz)
         today = now.date()
         cutoff = now - timedelta(hours=72)
-        revision = (self.source.synced, *(c.synced for c in self.calendars.values()))
+        self.tz = self.source.tz
+        revision = (self.tz, self.source.synced, *(c.synced for c in self.calendars.values()))
         if revision != self._revision:
             self.rotations.clear()
             self.day.cache_clear()
@@ -272,7 +279,7 @@ class CalendarCoordinator(DataUpdateCoordinator):
         self.source.profiles.add(self)
         if self.cancel_boundary:
             self.cancel_boundary()
-        now = dt_util.utcnow().astimezone(PARIS)
+        now = dt_util.utcnow().astimezone(self.tz)
         boundary = self.day(now.date()).next_boundary(now)
         self.cancel_boundary = async_track_point_in_time(self.hass, self.on_boundary, boundary)
 

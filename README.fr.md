@@ -9,20 +9,22 @@ quand chaque élève a cours, y compris les demi-journées et les exceptions.
 
 ## Avancement
 
-Version de test **1.0.0-beta.5** pour Home Assistant Core **2026.12.4**
+Version de test **1.0.0-beta.6** pour Home Assistant Core **2026.12.4**
 ou ultérieur. Cette bêta couvre les zones A, B et C de métropole. Elle suit les
-dates officielles de vacances hors ponts, de minuit à Paris jusqu’à la veille
+dates officielles de vacances hors ponts, de minuit local jusqu’à la veille
 de la reprise incluse.
 Les données proviennent du [ministère de l’Éducation nationale](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
-## Installation neuve et emploi du temps
+## Mise à jour et emploi du temps
 
-**Cette bêta nécessite une installation neuve.** Notez vos horaires et exceptions avant de
-supprimer les anciens profils. Ils ne seront pas importés. Suivez la section
-[Installation manuelle](#installation-manuelle) puis recréez chaque profil.
-Chaque enfant dispose de 31 entités. Modifiez les horaires via **Configure**.
+Depuis la bêta 5, remplacez les fichiers et redémarrez Home Assistant en gardant les profils.
+Depuis une version antérieure, notez vos horaires et exceptions avant de recréer vos profils.
+Le fuseau de **Settings → System → General** détermine les horaires, les dates locales et midi.
+Les exceptions conservent leurs heures locales. Après un changement de fuseau, redémarrez
+Home Assistant. Les vacances métropolitaines conservent les dates officielles françaises.
+Cette version ne propose pas encore les calendriers scolaires ultramarins.
 
-Utilisez l’heure de Paris entre 03:00 et 23:59, sans chevauchement, par exemple
+Utilisez l’heure locale entre 03:00 et 23:59, sans chevauchement, par exemple
 `08:25-11:35, 13:25-16:35`. Laissez les jours sans cours vides.
 Sans horaires ni événement en cours ou à venir, les neuf capteurs horaires sont indisponibles.
 
@@ -62,7 +64,7 @@ Pour savoir si l’enfant est en cours, utilisez **En classe actuellement**.
 ### Matin et après-midi
 
 Saisissez les horaires comme avant. Une journée continue `08:25-16:35` crée deux événements
-indépendants, de 08:25 à 12:00 et de 12:00 à 16:35, heure de Paris. À midi, le capteur
+indépendants, de 08:25 à 12:00 et de 12:00 à 16:35, heure locale. À midi, le capteur
 reste actif et la fin prévue reste 16:35. Une pause réelle entre deux cours est conservée.
 Un remplacement de 09:00 à 11:00 ne touche que le matin. Un ajout ou remplacement
 traversant midi crée deux exceptions distinctes. Supprimez les deux pour tout rétablir.
@@ -98,7 +100,7 @@ Les légendes, les pauses et les fermetures officielles sont en lecture seule.
 ### Créer une exception
 
 Dans **Calendar**, créez un événement dans le calendrier **School calendar** de l’enfant.
-Utilisez l’heure de Paris. Les événements récurrents ne sont pas pris en charge.
+Utilisez l’heure locale. Les événements récurrents ne sont pas pris en charge.
 
 | Exemple de titre | Période | Effet |
 | --- | --- | --- |
@@ -137,7 +139,7 @@ Dans **Developer tools → Actions**, passez en mode YAML. Copiez un seul bloc �
 | Remplacer les demi-journées concernées | `replace` | `start` et `end` |
 | Ajouter un créneau | `add` | `start` et `end` |
 
-Les créneaux commencent au plus tôt à 03:00 et se terminent le même jour, en heure de Paris. Une annulation sur la journée entière reste prioritaire sur les créneaux.
+Les créneaux commencent au plus tôt à 03:00 et se terminent le même jour, en heure locale. Une annulation sur la journée entière reste prioritaire sur les créneaux.
 
 #### Annuler une journée sans horaires
 
@@ -154,7 +156,7 @@ data:
 
 #### Annuler les cours d’aujourd’hui
 
-Home Assistant calcule la date à l’exécution. Cet exemple suppose que son fuseau horaire est Europe/Paris.
+Home Assistant calcule la date à l’exécution.
 
 ```yaml
 action: soluverde_school_calendar.add_exception
@@ -224,6 +226,43 @@ data:
   reason: "Atelier"
   start: "09:00:00"
   end: "11:00:00"
+```
+
+#### Supprimer sans identifiant
+
+Pour rétablir le matin du 8 janvier tout en conservant une éventuelle absence l’après-midi,
+utilisez le bloc suivant. Omettez `part` pour la journée, ou utilisez `afternoon` pour l’après-midi.
+Si plusieurs exceptions correspondent, aucune n’est supprimée. Choisissez alors l’événement
+dans **Calendar** ou précisez sa demi-journée. Les filtres d’affichage ne limitent pas la recherche.
+
+```yaml
+action: soluverde_school_calendar.remove_exception
+target:
+  entity_id: calendar.alex_school_calendar
+data:
+  day: "2027-01-08"
+  part: morning
+```
+
+Pour rétablir jeudi et vendredi au sein d’une même absence, sans toucher aux jours précédents, utilisez une plage inclusive.
+
+```yaml
+action: soluverde_school_calendar.remove_exception
+target:
+  entity_id: calendar.alex_school_calendar
+data:
+  day: "2027-01-07"
+  last_day: "2027-01-08"
+```
+
+Pour supprimer la prochaine exception commençant après aujourd’hui, vérifiez son motif puis exécutez ce bloc. Une absence de plusieurs jours sera supprimée en entier.
+
+```yaml
+action: soluverde_school_calendar.remove_exception
+target:
+  entity_id: calendar.alex_school_calendar
+data:
+  mode: next
 ```
 
 #### Supprimer une seule exception

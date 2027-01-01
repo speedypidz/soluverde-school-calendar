@@ -9,19 +9,21 @@ automations when each student has class, including half days and exceptions.
 
 ## Development status
 
-Preview **1.0.0-beta.5** for Home Assistant Core **2026.12.4** or later.
+Preview **1.0.0-beta.6** for Home Assistant Core **2026.12.4** or later.
 This preview covers metropolitan zones A, B and C only. It reports official
-holiday dates, excluding bridges, from midnight in Paris up to but excluding
+holiday dates, excluding bridges, from local midnight up to but excluding
 the return date.
 Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
-## Fresh install and weekly timetable
+## Upgrade and weekly timetable
 
-**This beta requires a fresh install.** Record your hours and exceptions before removing
-older profiles. They will not be imported. Follow [Manual installation](#manual-installation)
-and recreate each profile. Each child has 31 entities. Edit the schedule in **Configure**.
+From beta 5, replace the files and restart Home Assistant. Keep your profiles.
+From earlier releases, record hours and exceptions before recreating profiles.
+The time zone in **Settings → System → General** sets local dates, noon and class times.
+Exceptions retain their wall-clock times. Restart after changing time zone. Mainland school
+holidays keep their official French dates. Overseas school calendars are not yet supported.
 
-Use non-overlapping Paris times between 03:00 and 23:59, for example
+Use non-overlapping local times between 03:00 and 23:59, for example
 `08:25-11:35, 13:25-16:35`. Leave days without classes blank.
 With no timetable or current or future events, the nine class entities are unavailable.
 
@@ -58,7 +60,7 @@ Use **In class now** for attendance.
 ### Morning and afternoon
 
 Keep entering hours as usual. A continuous `08:25-16:35` day creates two independently
-editable events from 08:25 to 12:00 and 12:00 to 16:35 Paris time. Attendance stays on
+editable events from 08:25 to 12:00 and 12:00 to 16:35 local time. Attendance stays on
 at noon and the next end remains 16:35. Real gaps are preserved. A 09:00-11:00 replacement
 only affects the morning. An addition or replacement crossing noon creates two separate
 exceptions. Remove both to restore the original timetable.
@@ -91,7 +93,7 @@ attendance sensors. Labels, breaks and official closures are read-only.
 ### Create an exception
 
 In **Calendar**, create an event in the child’s **School calendar** calendar.
-Use Paris time. Recurring events are unsupported.
+Use local time. Recurring events are unsupported.
 
 | Example title | Period | Effect |
 | --- | --- | --- |
@@ -101,7 +103,7 @@ Use Paris time. Recurring events are unsupported.
 
 All-day cancellations take priority. Replacements in the same half-day combine.
 Additions extend that schedule. Overlapping periods merge. Each timed event must stay on one
-Paris day from 03:00. An exceptional class can override official closures without changing
+local day from 03:00. An exceptional class can override official closures without changing
 the holiday sensors. Remove the event to restore normal hours.
 
 Sensors report exceptions today and tomorrow and today's reason.
@@ -128,7 +130,7 @@ In **Developer tools → Actions**, switch to YAML mode. Copy one block at a tim
 | Replace affected half-days | `replace` | `start` and `end` |
 | Add a period | `add` | `start` and `end` |
 
-Timed events start at 03:00 or later and end on the same day in Paris time. All-day cancellations take priority over timed events.
+Timed events start at 03:00 or later and end on the same day in local time. All-day cancellations take priority over timed events.
 
 #### Cancel one day without times
 
@@ -145,7 +147,7 @@ data:
 
 #### Cancel today’s classes
 
-Home Assistant evaluates the date when the action runs. This example assumes its time zone is Europe/Paris.
+Home Assistant evaluates the date when the action runs.
 
 ```yaml
 action: soluverde_school_calendar.add_exception
@@ -214,6 +216,42 @@ data:
   reason: "Workshop"
   start: "09:00:00"
   end: "11:00:00"
+```
+
+#### Remove without an ID
+
+Restore the morning of January 8 while preserving any afternoon absence. Omit `part` for the
+day or use `afternoon` for the afternoon. If multiple exceptions match, nothing is removed.
+Choose the event in **Calendar** or specify a half-day. Display filters do not restrict matching.
+
+```yaml
+action: soluverde_school_calendar.remove_exception
+target:
+  entity_id: calendar.alex_school_calendar
+data:
+  day: "2027-01-08"
+  part: morning
+```
+
+Restore Thursday and Friday of one absence, keeping earlier days. The last day is included.
+
+```yaml
+action: soluverde_school_calendar.remove_exception
+target:
+  entity_id: calendar.alex_school_calendar
+data:
+  day: "2027-01-07"
+  last_day: "2027-01-08"
+```
+
+Check the next reason before removing the first exception starting after today. This removes the whole event, including all days of a multi-day absence.
+
+```yaml
+action: soluverde_school_calendar.remove_exception
+target:
+  entity_id: calendar.alex_school_calendar
+data:
+  mode: next
 ```
 
 #### Remove one exception

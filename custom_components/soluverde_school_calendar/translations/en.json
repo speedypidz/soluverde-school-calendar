@@ -48,12 +48,12 @@
           "show_weeks": "Show A/B weeks on Mondays"
         },
         "data_description": {
-          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nHome Assistant local time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
           "alternating": "These times will be week A. Set week B on the next screen.",
           "valid_from": "Use a later start to keep earlier weeks. Keeping the same start edits the current version.",
           "valid_until": "Leave blank for no end date.\n\n**Calendar display**\n\nThese switches only change which events appear in Calendar."
         },
-        "description": "**School academy**"
+        "description": "**School academy**\\n\\nHome Assistant time zone · {time_zone}"
       },
       "week_b": {
         "title": "Week B and rotation",
@@ -233,12 +233,12 @@
           "show_weeks": "Show A/B weeks on Mondays"
         },
         "data_description": {
-          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nHome Assistant local time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
           "alternating": "These times will be week A. Set week B on the next screen.",
           "valid_from": "Use a later start to keep earlier weeks. Keeping the same start edits the current version.",
           "valid_until": "Leave blank for no end date.\n\n**Calendar display**\n\nThese switches only change which events appear in Calendar."
         },
-        "description": "**School academy**"
+        "description": "**School academy**\\n\\nHome Assistant time zone · {time_zone}"
       },
       "department": {
         "title": "Nancy-Metz academy",
@@ -290,7 +290,7 @@
       "message": "Use a single event without recurrence."
     },
     "invalid_exception": {
-      "message": "Enter a reason and a valid range. Timed events must be on one Paris day from 03:00."
+      "message": "Enter a reason and a valid range. Timed events must be on one local day from 03:00."
     },
     "read_only": {
       "message": "Official dates, lunch breaks and week labels are read-only."
@@ -315,6 +315,12 @@
     },
     "cancel_fields_only": {
       "message": "For extra classes or changed hours, leave Full day selected and remove the last day. The times determine the period. For an absence, select “Absence or class cancellation” (cancel)."
+    },
+    "remove_selection": {
+      "message": "Select a date, the next exception or an ID. For a range, select Full day and an end date on or after the first day."
+    },
+    "ambiguous_exception": {
+      "message": "Multiple exceptions match. Specify a half-day or delete the event in Calendar. Nothing was changed."
     }
   },
   "selector": {
@@ -336,6 +342,11 @@
         "day": "Full day",
         "morning": "Morning",
         "afternoon": "Afternoon"
+      }
+    },
+    "removal": {
+      "options": {
+        "next": "Next exception after today"
       }
     }
   },
@@ -371,10 +382,22 @@
     },
     "remove_exception": {
       "name": "Remove school exception",
-      "description": "Remove one event by UID.",
+      "description": "Choose a date, the next exception or an ID. Selecting a date preserves the other days of the same absence.",
       "fields": {
+        "day": {
+          "name": "Date"
+        },
+        "last_day": {
+          "name": "Last day included (full days)"
+        },
+        "part": {
+          "name": "Period to restore"
+        },
+        "mode": {
+          "name": "Without a date"
+        },
         "uid": {
-          "name": "Event UID"
+          "name": "Event UID (advanced)"
         }
       }
     },
