@@ -15,11 +15,13 @@ dates officielles de vacances hors ponts, de minuit à Paris jusqu’à la veill
 de la reprise incluse.
 Les données proviennent du [ministère de l’Éducation nationale](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
-## Emploi du temps et mise à jour
+## Installation neuve et emploi du temps
 
-Remplacez le dossier de l’intégration et redémarrez HA sans supprimer les profils.
-Chaque profil compte 31 entités. Ouvrez **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
-Modifiez l’académie et les sept jours sur le même formulaire. Les horaires existants sont conservés.
+**Cette bêta nécessite une installation neuve.** Notez vos horaires et exceptions avant de
+supprimer les anciens profils. Ils ne seront pas importés. Suivez la section
+[Installation manuelle](#installation-manuelle) puis recréez chaque profil.
+Chaque enfant dispose de 31 entités. Modifiez les horaires via **Configure**.
+
 Utilisez l’heure de Paris entre 03:00 et 23:59, sans chevauchement, par exemple
 `08:25-11:35, 13:25-16:35`. Laissez les jours sans cours vides.
 Sans horaires ni événement en cours ou à venir, les neuf capteurs horaires sont indisponibles.
@@ -50,15 +52,20 @@ civile actuelle et la suivante.
 
 ## Calendrier scolaire individuel
 
-Ouvrez **Calendar** puis sélectionnez le calendrier de l’enfant. La mise à jour réutilise
-l’entité de la bêta 4 et ses exceptions. Un identifiant contenant `exceptions` peut donc
-parfaitement désigner le nouveau calendrier. Conservez cet identifiant dans les automatisations.
-Le nom personnalisé d’une entité reste prioritaire sur son nouveau libellé.
+Dans **Calendar**, sélectionnez le calendrier scolaire de l’enfant. Les API fournissent
+les vacances, les ponts et les jours fériés. Le calendrier applique ensuite les horaires
+valides et les exceptions. Les capteurs de présence, les prochains cours et les motifs
+lisent les mêmes événements. Les diagnostics de synchronisation suivent chaque API.
+L’état du calendrier tient compte de tous les événements visibles, y compris les vacances.
+Pour savoir si l’enfant est en cours, utilisez **En classe actuellement**.
 
-**Attention aux automatisations.** L’état du calendrier tient désormais compte des cours
-et des autres événements visibles. Pour détecter une absence ou la présence en cours,
-utilisez les capteurs dédiés. Vérifiez les déclencheurs qui écoutaient tous les événements
-de l’ancien calendrier avant d’activer cette version.
+### Matin et après-midi
+
+Saisissez les horaires comme avant. Une journée continue `08:25-16:35` crée deux événements
+indépendants, de 08:25 à 12:00 et de 12:00 à 16:35, heure de Paris. À midi, le capteur
+reste actif et la fin prévue reste 16:35. Une pause réelle entre deux cours est conservée.
+Un remplacement de 09:00 à 11:00 ne touche que le matin. Un ajout ou remplacement
+traversant midi crée deux exceptions distinctes. Supprimez les deux pour tout rétablir.
 
 ### Préparer une rentrée sans modifier les années précédentes
 
@@ -99,7 +106,7 @@ Utilisez l’heure de Paris. Les événements récurrents ne sont pas pris en ch
 | Sortie | 09:00–15:00 | Remplace les horaires du jour |
 | + Rattrapage | 10:00–11:00 le samedi | Ajoute un créneau |
 
-Une annulation est prioritaire. Plusieurs remplacements le même jour forment ensemble le nouvel emploi du temps.
+Une annulation est prioritaire. Les remplacements d’une même demi-journée se cumulent.
 Les ajouts se cumulent avec ces horaires. Les créneaux qui se chevauchent fusionnent.
 Chaque créneau doit rester dans une même journée à partir de 03:00. Un cours exceptionnel
 peut avoir lieu pendant une fermeture officielle, sans modifier les capteurs de vacances ou de jours fériés.
@@ -116,7 +123,7 @@ localement jusqu’à suppression de l’événement ou du profil.
 
 ### Actions
 
-Dans **Developer tools → Actions**, passez en mode YAML. Copiez un seul bloc à la fois et remplacez `calendar.alex_school_exceptions` par l’identifiant du calendrier de l’enfant. Adaptez les dates avant d’exécuter l’action.
+Dans **Developer tools → Actions**, passez en mode YAML. Copiez un seul bloc à la fois et remplacez `calendar.alex_school_calendar` par l’identifiant du calendrier de l’enfant. Adaptez les dates avant d’exécuter l’action.
 
 **Pour une journée sans cours, aucune heure n’est nécessaire.** Seuls `day` et `reason` sont obligatoires dans `data`. Choisissez un motif court, visible dans le calendrier et l’historique.
 
@@ -124,7 +131,8 @@ Dans **Developer tools → Actions**, passez en mode YAML. Copiez un seul bloc �
 | --- | --- | --- |
 | Annuler la journée | `cancel` par défaut | Aucun |
 | Annuler plusieurs jours | `cancel` | `last_day` inclus |
-| Remplacer les horaires du jour | `replace` | `start` et `end` |
+| Annuler une demi-journée | `cancel` | `part: morning` ou `part: afternoon` |
+| Remplacer les demi-journées concernées | `replace` | `start` et `end` |
 | Ajouter un créneau | `add` | `start` et `end` |
 
 Les créneaux commencent au plus tôt à 03:00 et se terminent le même jour, en heure de Paris. Une annulation sur la journée entière reste prioritaire sur les créneaux.
@@ -136,7 +144,7 @@ Le lundi 11 janvier, tous les cours sont annulés. Le planning habituel reprend 
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   day: "2027-01-11"
   reason: "Grève"
@@ -149,7 +157,7 @@ Home Assistant calcule la date à l’exécution. Cet exemple suppose que son fu
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   day: "{{ now().date().isoformat() }}"
   reason: "Absence"
@@ -162,7 +170,7 @@ L’annulation couvre les 18, 19 et 20 janvier. Ne renseignez ni `start` ni `end
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   mode: "cancel"
   day: "2027-01-18"
@@ -170,20 +178,34 @@ data:
   reason: "Fermeture de l’établissement"
 ```
 
-#### Conserver uniquement les cours du matin
+#### Annuler uniquement l’après-midi
 
-Le 21 janvier, ce créneau remplace toute la journée. Pour une absence l’après-midi, indiquez les heures où l’enfant **a cours**.
+Utilisez `morning` pour le matin ou `afternoon` pour l’après-midi. Laissez les heures et
+`last_day` vides. Les cours de l’autre demi-journée restent inchangés.
 
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
-  mode: "replace"
+  mode: cancel
+  part: afternoon
   day: "2027-01-21"
-  reason: "Matinée uniquement"
-  start: "08:25:00"
-  end: "11:35:00"
+  reason: "Absence"
+```
+
+#### Remplacer uniquement le matin
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_calendar
+data:
+  mode: replace
+  day: "2027-01-21"
+  reason: "Atelier"
+  start: "09:00:00"
+  end: "11:00:00"
 ```
 
 #### Ajouter un cours le samedi
@@ -193,7 +215,7 @@ Le samedi 9 janvier, l’atelier s’ajoute aux cours éventuels. L’action ajo
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   mode: "add"
   day: "2027-01-09"
@@ -209,7 +231,7 @@ Dans **Developer tools → States**, recherchez le calendrier. L’attribut `uid
 ```yaml
 action: soluverde_school_calendar.remove_exception
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   uid: "REMPLACER_PAR_UID"
 ```
@@ -221,7 +243,7 @@ data:
 ```yaml
 action: soluverde_school_calendar.clear_exceptions
 target:
-  entity_id: calendar.alex_school_exceptions
+  entity_id: calendar.alex_school_calendar
 data:
   confirm: true
 ```
@@ -250,10 +272,6 @@ après 72 heures sans succès (immédiate si la source ne s’est jamais synchro
 et un bouton d’actualisation. Le bouton interroge uniquement la source choisie
 sans attendre les 24 heures. Tous les profils qui la partagent sont mis à jour.
 En cas d’échec, la date et les données précédentes sont conservées.
-
-L’ancien capteur « Données périmées » surveille désormais le calendrier scolaire
-seul. Si vous utilisiez une version précédente de la bêta 2, combinez les deux
-alertes avec **OU** pour continuer à surveiller les deux sources.
 
 ## Installation manuelle
 

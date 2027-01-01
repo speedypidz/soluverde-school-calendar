@@ -137,12 +137,23 @@ class CalendarCoordinator(DataUpdateCoordinator):
         self.store = Store(hass, 1, DOMAIN + ".calendar_overrides." + entry.entry_id)
         self.rows = {}
         self.events = []
+        self._single = {}
+        self._ranges = []
         self._revision = None
         self.day = lru_cache(maxsize=400)(self._build_day)
         self.edit_lock = asyncio.Lock()
 
     def set_rows(self, rows):
         events = [dict(decode(row), uid=uid) for uid, row in rows.items()]
+        # Index single dates without expanding long absences into individual days.
+        single = {}
+        ranges = []
+        for event in events:
+            if (event["until"] - event["first"]).days == 1:
+                single.setdefault(event["first"], []).append(event)
+            else:
+                ranges.append(event)
+        self._single, self._ranges = single, ranges
         self.rows, self.events = rows, events
         self.day.cache_clear()
 
@@ -194,8 +205,9 @@ class CalendarCoordinator(DataUpdateCoordinator):
                 weekly = record["other"][weekday]
             elif label is None and weekly != record["other"][weekday]:
                 weekly = None
+        changes = [*self._single.get(day, ()), *day_events(self._ranges, day)]
         return build_day(
-            day, PARIS, weekly, day_events(self.events, day), zone=zone,
+            day, PARIS, weekly, changes, zone=zone,
             holiday=holiday, public=public, bridge=(academy, day) in self.source.bridges,
             public_name=index[day.year][day] if public else "", label=label,
         )

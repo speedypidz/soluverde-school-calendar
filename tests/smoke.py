@@ -313,6 +313,27 @@ async def start(folder, offline, attempts):
 
         with patch("custom_components.soluverde_school_calendar.coordinator.lookup", return_value=("A", False)):
             entry.runtime_data.day.cache_clear()
+            profile = entry.runtime_data
+            record = profile.record(start.date())
+            usual = record["week"]
+            continuous = ((usual[0][0][0], usual[0][-1][1]),)
+            with patch.dict(record, week=(continuous, *usual[1:])):
+                profile.day.cache_clear()
+                left, right = await classes()
+                assert left.end == right.start and left.end.hour == 12
+                assert len(profile.day(start.date()).periods) == 1
+                await calendar.async_update_event(left.uid, {
+                    "summary": "Early finish", "dtstart": left.start,
+                    "dtend": left.end - timedelta(hours=1),
+                })
+                remaining, = await classes()
+                assert (remaining.uid, remaining.start, remaining.end) == (
+                    right.uid, right.start, right.end
+                )
+                assert len(profile.day(start.date()).periods) == 2
+                await calendar.async_delete_event(profile.day(start.date()).exceptions[0].uid)
+                assert [e.uid for e in await classes()] == [left.uid, right.uid]
+            profile.day.cache_clear()
             morning, afternoon = await classes()
             assert morning.start.hour == 8 and afternoon.start.hour == 13
             gap = await calendar.async_get_events(hass, morning.end, afternoon.start)

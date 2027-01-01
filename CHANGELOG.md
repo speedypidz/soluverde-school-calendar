@@ -2,7 +2,10 @@
 
 ## 1.0.0-beta.5 — Unreleased
 
-- Reuse the exception calendar for classes and official closures. Review calendar triggers on upgrade.
+- Fresh install required. Each profile has a new school calendar identity and local override store.
+- Derive attendance, upcoming classes and closure sensors from the same cached calendar events.
+- Split classes and timed overrides at Paris noon while preserving continuous attendance.
+- Cancel a morning or afternoon without times using the optional part field.
 - Support reversible changes to a single lesson, visibility controls and optional lunch and A/B labels.
 - Keep prior timetables and academies when a later validity period starts.
 
