@@ -17,6 +17,7 @@ from .const import DOMAIN, URL
 from .school_engine import bridge_index, lookup, parse
 from .holidays import default_region, public_state, territory
 from .public_data import PublicData
+from .territories import LOCAL_BRIDGES
 from .exceptions import decode
 from .timetable import DAYS, Rotation, build_day, day_events, next_exception, parse_day, period_for, project
 
@@ -214,7 +215,8 @@ class CalendarCoordinator(DataUpdateCoordinator):
         changes = [*self._single.get(day, ()), *day_events(self._ranges, day)]
         return build_day(
             day, self.tz, weekly, changes, zone=zone,
-            holiday=holiday, public=public, bridge=(academy, day) in self.source.bridges,
+            holiday=holiday, public=public,
+            bridge=(academy, day) in self.source.bridges or (academy, day) in LOCAL_BRIDGES,
             public_name=index[day.year][day] if public else "", label=label,
         )
 

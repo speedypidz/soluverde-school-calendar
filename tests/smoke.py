@@ -1,7 +1,7 @@
 """Start HA directly in a fresh directory, without a second custom integration."""
 
 import asyncio
-from datetime import datetime, timedelta, UTC
+from datetime import date, datetime, timedelta, UTC
 import json
 import subprocess
 import sys
@@ -196,6 +196,11 @@ async def start(folder, offline, attempts):
                                 ("Martinique", "martinique"),
                                 ("Mayotte", "mayotte"),
                                 ("La Réunion", "la-reunion"),
+                                ("Saint-Pierre-et-Miquelon", "saint-pierre-et-miquelon"),
+                                ("Nouvelle-Calédonie", "nouvelle-caledonie"),
+                                ("Polynésie française (écoles et CJA)", "polynesie-francaise"),
+                                ("Polynésie française (collèges et lycées)", "polynesie-francaise"),
+                                ("Wallis-et-Futuna", "wallis-et-futuna"),
                                 ("Paris", "metropole")):
             values = {"academy": academy, **week}
             result = await configure(options["flow_id"], values)
@@ -215,7 +220,10 @@ async def start(folder, offline, attempts):
                             "La Réunion": "Réunion"}.get(academy, academy)
                 assert entry.runtime_data.data["zone"] == expected, academy
                 assert entry.runtime_data.public.area == region
-                assert entry.runtime_data.data["school_holidays"] is not None
+                if academy == "Wallis-et-Futuna":
+                    assert entry.runtime_data.day(date(2027, 2, 15)).status("holiday") is None
+                else:
+                    assert entry.runtime_data.data["school_holidays"] is not None
                 assert "department" not in entry.options
                 options = await hass.config_entries.options.async_init(entry.entry_id)
             if academy == "Nancy-Metz":

@@ -9,11 +9,33 @@ automations when each student has class, including half days and exceptions.
 
 ## Development status
 
-Preview **1.0.0-beta.8** for Home Assistant Core **2026.12.4** or later.
-This preview covers zones A, B, C, Corsica and seven overseas territories. It reports official
+Preview **1.0.0-beta.9** for Home Assistant Core **2026.12.4** or later.
+This preview covers zones A, B, C, Corsica and eleven overseas territories (partial coverage). It reports official
 holiday dates, excluding bridges, from local midnight up to but excluding
 the return date.
 Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
+
+### Local school calendars in beta 9
+
+Choose the territory under **Academy or territory**. These dates ship with the
+integration. Refreshing ministry data does not extend them. The public holiday
+feeds refresh independently and local rules fill missing holidays.
+Use the school's time zone in Home Assistant. Dates outside coverage are unknown.
+
+| Territory | Verified dates (inclusive) | Detail |
+| --- | --- | --- |
+| Saint-Pierre-et-Miquelon | 2 Sep 2026 – 1 Sep 2027 | School bridge on 7 May 2027 |
+| French Polynesia | 11 Aug 2026 – 23 Aug 2027 | Summer starts 3 July for écoles et CJA and 4 July for collèges et lycées |
+| New Caledonia | 19 Dec 2026 – 13 Feb 2028 | Pupils return on 15 February 2027 |
+| Wallis-et-Futuna | 16 Feb – 31 Dec 2026 | 2027 school dates pending. Public holidays remain available. |
+
+[Saint-Pierre-et-Miquelon](https://www.ac-spm.fr/spip.php?article54=) ·
+[SPM 2027](https://www.ac-spm.fr/spip.php?article61=) ·
+[Polynésie](https://eps.education.pf/calendrier-scolaire/cal-scolaire/) ·
+[Nouvelle-Calédonie](https://www.ac-noumea.nc/spip.php?id_article=24&page=imprimer) ·
+[Wallis-et-Futuna](https://data.ac-wf.wf/Calendrier-scolaire-2025.html) ·
+[NC – 24/09](https://leginova.gouv.nc/textes-consolides/arrete-hcr-3893-t-du-02-05-1991) ·
+[WF – art. 50](https://www.wallis-et-futuna.gouv.fr/contenu/telechargement/14506/119308/file/AIT%20avec%20signature%20-%20MAJ%20DU%2020%20-03-2025.pdf)
 
 ### Overseas calendars for 2026–27
 
