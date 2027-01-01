@@ -28,13 +28,15 @@ def check_icons(hass, entry):
     coordinator = entry.runtime_data
     snapshot = coordinator.data
     specs = coordinator.entity_icons
-    assert len(specs) == 23, specs
+    assert len(specs) == 30, specs
     for value in (False, True):
         overrides = {key: value for key, spec in specs.items() if "state" in spec}
-        assert len(overrides) == 13
+        assert len(overrides) == 15
         coordinator.async_set_updated_data({**snapshot, **overrides})
         for key, spec in specs.items():
             domain = "binary_sensor" if key in overrides else "sensor"
+            if key == "exceptions":
+                domain = "calendar"
             if key.startswith("refresh_"):
                 domain = "button"
             entity_id = registry.async_get_entity_id(domain, DOMAIN, f"{entry.entry_id}_{key}")
@@ -42,7 +44,7 @@ def check_icons(hass, entry):
             expected = spec["state"]["on"] if key in overrides and value else spec["default"]
             assert state.attributes.get("icon") == expected, (key, state, expected)
     coordinator.async_set_updated_data(snapshot)
-    print("All 23 entity icons verified for both states", flush=True)
+    print("All 30 entity icons verified for both states", flush=True)
 
 
 async def check_buttons(hass, entry, attempts, offline):
@@ -98,6 +100,8 @@ async def start(folder, offline, attempts):
             assert len(entries) == 1
             entry = entries[0]
             assert entry.state == config_entries.ConfigEntryState.LOADED, entry.state
+            assert len(entry.runtime_data.rows) == 1
+            assert entry.runtime_data.data["exception_today"]
             data = entry.runtime_data.data
             assert len(attempts) == 2 and data["stale"] and data["zone"] == "Zone C", data
             assert all(isinstance(data[key], bool) for key in (
@@ -130,7 +134,7 @@ async def start(folder, offline, attempts):
         setup_fields = set(result_fields)
         initial = {"academy": "Paris",
                    "monday": "08:25-11:35, 13:25-16:35", "wednesday": "08:25-11:35"}
-        for day in setup_fields - {"academy"}:
+        for day in setup_fields - {"academy", "alternating"}:
             selector = result["data_schema"].schema[day]
             assert selector.config["custom_value"]
             assert initial["monday"] in selector.config["options"]
@@ -171,7 +175,7 @@ async def start(folder, offline, attempts):
         assert options["step_id"] == "init"
         assert set(map(str, options["data_schema"].schema)) == {
             "academy", "monday", "tuesday", "wednesday", "thursday",
-            "friday", "saturday", "sunday",
+            "friday", "saturday", "sunday", "alternating",
         }
         invalid = await configure(options["flow_id"], {
             "academy": "Paris", "monday": "08:00-11:30, 11:00-12:00",
@@ -208,7 +212,13 @@ async def start(folder, offline, attempts):
         local = await flow.async_configure(local["flow_id"], {"name": "Test"})
         assert local["step_id"] == "timetable"
         local = await flow.async_configure(local["flow_id"], {
-            "academy": "Strasbourg", **week,
+            "academy": "Strasbourg", "alternating": True, **week,
+        })
+        assert local["step_id"] == "week_b"
+        assert next(k for k in local["data_schema"].schema if k == "monday").description[
+            "suggested_value"] == week["monday"]
+        local = await flow.async_configure(local["flow_id"], {
+            "anchor": "2027-01-04", "tuesday": "10:00-12:00", "pause": False,
         })
         assert local["step_id"] == "good_friday"
         assert set(map(str, local["data_schema"].schema)) == {"good_friday"}
@@ -222,6 +232,8 @@ async def start(folder, offline, attempts):
         local = await flow.async_configure(local["flow_id"], {"good_friday": "closed"})
         second = local["result"]
         assert second.runtime_data.region == "alsace_moselle"
+        assert second.runtime_data.rotation().label(datetime(2027, 1, 11).date()) == "B"
+        assert second.options["week_b"] == {"tuesday": "10:00-12:00"}
         assert second.options["monday"] == week["monday"]
         edit = await hass.config_entries.options.async_init(second.entry_id)
         confirm = await configure(edit["flow_id"], {"academy": "Strasbourg", **week})
@@ -232,6 +244,28 @@ async def start(folder, offline, attempts):
         assert second.runtime_data.region == "alsace_moselle_no_friday"
         assert second.options["friday"] == week["friday"]
         assert entry.runtime_data.region == "metropole"
+        registry = er.async_get(hass)
+        calendar_id = registry.async_get_entity_id("calendar", DOMAIN, f"{entry.entry_id}_exceptions")
+        assert calendar_id and hass.states.get(calendar_id)
+        today = entry.runtime_data.source.today()
+        target = {"entity_id": calendar_id}
+        await hass.services.async_call(DOMAIN, "add_exception", {
+            **target, "day": today.isoformat(), "reason": "School closure",
+        }, blocking=True)
+        assert entry.runtime_data.data["absence_reason"] == "cancelled"
+        assert not second.runtime_data.data["exception_today"]
+        uid = next(iter(entry.runtime_data.rows))
+        await hass.services.async_call(DOMAIN, "remove_exception", {**target, "uid": uid}, blocking=True)
+        assert not entry.runtime_data.rows
+        await hass.services.async_call("calendar", "create_event", {
+            **target, "summary": "Strike", "start_date": today.isoformat(),
+            "end_date": (today + timedelta(days=2)).isoformat(),
+        }, blocking=True)
+        assert entry.runtime_data.data["exception_tomorrow"]
+        await hass.services.async_call(DOMAIN, "clear_exceptions", {
+            **target, "confirm": True,
+        }, blocking=True)
+        assert not entry.runtime_data.events
         await hass.config_entries.async_remove(second.entry_id)
         print("Weekly timetable and local holiday options verified", flush=True)
         check_icons(hass, entry)
@@ -248,6 +282,10 @@ async def start(folder, offline, attempts):
                 entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_{key}")
                 assert hass.states.get(entity_id).state not in ("unknown", "unavailable")
         print("Timetable options and class states verified", flush=True)
+        await hass.services.async_call(DOMAIN, "add_exception", {
+            **target, "day": today.isoformat(), "last_day": (today + timedelta(days=1)).isoformat(),
+            "reason": "Persistence test",
+        }, blocking=True)
         assert await hass.config_entries.async_unload(entry.entry_id)
         print("Calendar setup and unload succeeded", flush=True)
     finally:

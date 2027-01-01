@@ -1,0 +1,34 @@
+"""Local, non-recurring school exceptions. All-day ends are exclusive."""
+
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+PARIS = ZoneInfo("Europe/Paris")
+
+
+def decode(row):
+    summary = row["summary"].strip()
+    if not summary or summary == "+":
+        raise ValueError("A reason is required")
+    if row["all_day"]:
+        first, until = date.fromisoformat(row["start"]), date.fromisoformat(row["end"])
+        if first >= until:
+            raise ValueError("Invalid date range")
+        return {"first": first, "until": until, "mode": "cancel", "reason": summary}
+    start, end = (datetime.fromisoformat(row[key]) for key in ("start", "end"))
+    if start.tzinfo is None or end.tzinfo is None:
+        raise ValueError("Missing timezone")
+    start, end = start.astimezone(PARIS), end.astimezone(PARIS)
+    if start.date() != end.date() or start >= end or start.time() < time(3):
+        raise ValueError("Use a single Paris day from 03:00")
+    add = summary.startswith("+")
+    return {"first": start.date(), "until": start.date() + timedelta(days=1),
+            "period": (start.time(), end.time()), "mode": "add" if add else "replace",
+            "reason": summary[1:].strip() if add else summary}
+
+
+def bounds(row):
+    if row["all_day"]:
+        return tuple(datetime.combine(date.fromisoformat(row[k]), time.min, PARIS)
+                     for k in ("start", "end"))
+    return tuple(datetime.fromisoformat(row[k]).astimezone(PARIS) for k in ("start", "end"))

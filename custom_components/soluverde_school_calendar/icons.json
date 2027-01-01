@@ -78,6 +78,18 @@
         "state": {
           "on": "mdi:school"
         }
+      },
+      "exception_today": {
+        "default": "mdi:calendar-alert",
+        "state": {
+          "on": "mdi:calendar-remove"
+        }
+      },
+      "exception_tomorrow": {
+        "default": "mdi:calendar-arrow-right",
+        "state": {
+          "on": "mdi:calendar-remove"
+        }
       }
     },
     "sensor": {
@@ -104,6 +116,18 @@
       },
       "absence_reason": {
         "default": "mdi:calendar-question"
+      },
+      "current_week": {
+        "default": "mdi:calendar-week"
+      },
+      "next_week": {
+        "default": "mdi:calendar-week-begin"
+      },
+      "exception_reason": {
+        "default": "mdi:calendar-text"
+      },
+      "next_exception": {
+        "default": "mdi:calendar-clock"
       }
     },
     "button": {
@@ -112,6 +136,11 @@
       },
       "refresh_public": {
         "default": "mdi:refresh"
+      }
+    },
+    "calendar": {
+      "exceptions": {
+        "default": "mdi:calendar-edit"
       }
     }
   }

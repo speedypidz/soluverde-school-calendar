@@ -163,7 +163,8 @@ class CalendarTests(unittest.TestCase):
                           "school_bridge", "school_bridge_tomorrow",
                           "public_holiday", "public_holiday_tomorrow",
                           "school_today", "school_tomorrow", "in_class",
-                          "school_morning", "school_afternoon"})
+                          "school_morning", "school_afternoon",
+                          "exception_today", "exception_tomorrow"})
 
         icons = json.loads((PACKAGE / "icons.json").read_text())["entity"]
         for platform, entities in icons.items():

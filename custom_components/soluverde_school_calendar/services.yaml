@@ -1,0 +1,49 @@
+add_exception:
+  target:
+    entity:
+      integration: soluverde_school_calendar
+      domain: calendar
+  fields:
+    reason:
+      required: true
+      selector:
+        text:
+    day:
+      required: true
+      selector:
+        date:
+    last_day:
+      selector:
+        date:
+    mode:
+      default: cancel
+      selector:
+        select:
+          options: [cancel, replace, add]
+          translation_key: mode
+    start:
+      selector:
+        time:
+    end:
+      selector:
+        time:
+remove_exception:
+  target:
+    entity:
+      integration: soluverde_school_calendar
+      domain: calendar
+  fields:
+    uid:
+      required: true
+      selector:
+        text:
+clear_exceptions:
+  target:
+    entity:
+      integration: soluverde_school_calendar
+      domain: calendar
+  fields:
+    confirm:
+      required: true
+      selector:
+        boolean:

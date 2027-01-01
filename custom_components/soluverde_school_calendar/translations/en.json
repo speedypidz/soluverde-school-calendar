@@ -35,12 +35,32 @@
           "thursday": "Thursday",
           "friday": "Friday",
           "saturday": "Saturday",
+          "sunday": "Sunday",
+          "alternating": "Alternate weeks A and B"
+        },
+        "data_description": {
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
+          "alternating": "These times will be week A. Set week B on the next screen."
+        },
+        "description": "**School academy**"
+      },
+      "week_b": {
+        "title": "Week B and rotation",
+        "description": "Pick any date in week A. Check the times below for week B and clear days without classes.",
+        "data": {
+          "anchor": "Date in week A",
+          "pause": "Pause during full school holiday weeks",
+          "monday": "Monday",
+          "tuesday": "Tuesday",
+          "wednesday": "Wednesday",
+          "thursday": "Thursday",
+          "friday": "Friday",
+          "saturday": "Saturday",
           "sunday": "Sunday"
         },
         "data_description": {
-          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable."
-        },
-        "description": "**School academy**"
+          "pause": "Skip a week only if Monday through Friday are school holidays."
+        }
       }
     },
     "error": {
@@ -94,6 +114,12 @@
       },
       "school_afternoon": {
         "name": "School this afternoon"
+      },
+      "exception_today": {
+        "name": "Exception today"
+      },
+      "exception_tomorrow": {
+        "name": "Exception tomorrow"
       }
     },
     "sensor": {
@@ -125,8 +151,31 @@
           "school_holiday": "School holidays",
           "public_holiday": "Public holiday",
           "school_bridge": "School bridge",
-          "no_classes": "No scheduled classes"
+          "no_classes": "No scheduled classes",
+          "cancelled": "Classes cancelled"
         }
+      },
+      "current_week": {
+        "name": "Current school week",
+        "state": {
+          "A": "A",
+          "B": "B",
+          "fixed": "Fixed timetable"
+        }
+      },
+      "next_week": {
+        "name": "Next school week",
+        "state": {
+          "A": "A",
+          "B": "B",
+          "fixed": "Fixed timetable"
+        }
+      },
+      "exception_reason": {
+        "name": "Reason for today’s exception"
+      },
+      "next_exception": {
+        "name": "Next exception"
       }
     },
     "button": {
@@ -135,6 +184,11 @@
       },
       "refresh_public": {
         "name": "Refresh public holidays"
+      }
+    },
+    "calendar": {
+      "exceptions": {
+        "name": "School exceptions"
       }
     }
   },
@@ -150,10 +204,12 @@
           "thursday": "Thursday",
           "friday": "Friday",
           "saturday": "Saturday",
-          "sunday": "Sunday"
+          "sunday": "Sunday",
+          "alternating": "Alternate weeks A and B"
         },
         "data_description": {
-          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. A blank week leaves all nine timetable sensors unavailable."
+          "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
+          "alternating": "These times will be week A. Set week B on the next screen."
         },
         "description": "**School academy**"
       },
@@ -170,6 +226,24 @@
         "data": {
           "good_friday": "Is the school closed on Good Friday?"
         }
+      },
+      "week_b": {
+        "title": "Week B and rotation",
+        "description": "Pick any date in week A. Check the times below for week B and clear days without classes.",
+        "data": {
+          "anchor": "Date in week A",
+          "pause": "Pause during full school holiday weeks",
+          "monday": "Monday",
+          "tuesday": "Tuesday",
+          "wednesday": "Wednesday",
+          "thursday": "Thursday",
+          "friday": "Friday",
+          "saturday": "Saturday",
+          "sunday": "Sunday"
+        },
+        "data_description": {
+          "pause": "Skip a week only if Monday through Friday are school holidays."
+        }
       }
     },
     "error": {
@@ -179,6 +253,15 @@
   "exceptions": {
     "refresh_failed": {
       "message": "Refresh failed. Previously cached data remains available if present."
+    },
+    "unknown_event": {
+      "message": "Event not found in this profile."
+    },
+    "no_repeat": {
+      "message": "Use a single event without recurrence."
+    },
+    "invalid_exception": {
+      "message": "Enter a reason and a valid range. Timed events must be on one Paris day from 03:00."
     }
   },
   "selector": {
@@ -186,6 +269,57 @@
       "options": {
         "closed": "Yes, the school is closed",
         "open": "No, the school is open"
+      }
+    },
+    "mode": {
+      "options": {
+        "add": "Add",
+        "replace": "Replace",
+        "cancel": "Cancel"
+      }
+    }
+  },
+  "services": {
+    "add_exception": {
+      "name": "Add school exception",
+      "description": "Cancel classes for one or more days, replace daily hours or add a period.",
+      "fields": {
+        "reason": {
+          "name": "Reason"
+        },
+        "day": {
+          "name": "Date"
+        },
+        "last_day": {
+          "name": "Last day included (cancellation only)"
+        },
+        "mode": {
+          "name": "Action"
+        },
+        "start": {
+          "name": "Start time"
+        },
+        "end": {
+          "name": "End time"
+        }
+      }
+    },
+    "remove_exception": {
+      "name": "Remove school exception",
+      "description": "Remove one event by UID.",
+      "fields": {
+        "uid": {
+          "name": "Event UID"
+        }
+      }
+    },
+    "clear_exceptions": {
+      "name": "Clear school exceptions",
+      "description": "Delete every exception for the selected profile, including past events.",
+      "fields": {
+        "confirm": {
+          "name": "Confirm deletion"
+        }
       }
     }
   }

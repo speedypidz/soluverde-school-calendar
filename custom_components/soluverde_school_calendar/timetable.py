@@ -6,7 +6,7 @@ import re
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 FLAGS = ("school_today", "school_tomorrow", "in_class", "school_morning", "school_afternoon")
 SENSORS = ("next_school_day", "next_start", "next_end", "absence_reason")
-REASONS = ("school_day", "school_holiday", "public_holiday", "school_bridge", "no_classes")
+REASONS = ("school_day", "school_holiday", "public_holiday", "school_bridge", "no_classes", "cancelled")
 
 
 def parse_day(value):
@@ -26,36 +26,105 @@ def parse_day(value):
     return tuple(periods)
 
 
-def intervals(week, day, tz):
-    """Resolve the schedule for a date before applying calendar closures."""
-    return tuple((datetime.combine(day, start, tz), datetime.combine(day, end, tz))
-                 for start, end in week[day.weekday()])
+def monday(day):
+    return day - timedelta(days=day.weekday())
 
 
-def next_boundary(now, week):
-    midnight = datetime.combine(now.date() + timedelta(days=1), time.min, now.tzinfo)
-    return min((t for pair in intervals(week, now.date(), now.tzinfo)
-                for t in pair if t > now), default=midnight)
+class Rotation:
+    """Anchor week A to a Monday, counting complete Monday-Friday breaks once."""
+
+    def __init__(self, anchor, holiday=None):
+        self.anchor = monday(anchor)
+        self.holiday = holiday
+        self.labels = {self.anchor: "A"}
+
+    def label(self, day):
+        target = monday(day)
+        if not self.holiday:
+            return "AB"[((target - self.anchor).days // 7) % 2]
+        if target in self.labels:
+            return self.labels[target]
+        cursor = min(self.labels, key=lambda key: abs((target - key).days))
+        step = timedelta(days=7 if target > cursor else -7)
+        while cursor != target:
+            start = min(cursor, cursor + step)
+            label = self.labels[cursor]
+            if label:
+                days = [self.holiday(start + timedelta(days=i)) for i in range(5)]
+                if False in days:
+                    label = "B" if label == "A" else "A"
+                elif None in days:
+                    label = None
+            cursor += step
+            self.labels[cursor] = label
+        return self.labels[target]
 
 
-def project(now, week, closure):
-    """Never project a next event across a gap in calendar coverage."""
-    result = dict.fromkeys(FLAGS + SENSORS)
-    if not any(week):
-        return result
-    for offset in range(367):
-        day = now.date() + timedelta(days=offset)
-        periods = intervals(week, day, now.tzinfo)
+def day_events(events, day):
+    return [e for e in events if e["first"] <= day < e["until"]]
+
+
+def merge_periods(periods):
+    merged = []
+    for start, end in sorted(periods):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def resolve(day, tz, week, closure, rotation, week_b, events):
+    changes = day_events(events, day)
+    if any(e["mode"] == "cancel" for e in changes):
+        return (), "cancelled"
+    extra = [e["period"] for e in changes]
+    if any(e["mode"] == "replace" for e in changes):
+        periods = extra
+    else:
+        label = rotation.label(day) if rotation else "A"
+        periods = (week_b if label == "B" else week)[day.weekday()]
+        if label is None and periods != week_b[day.weekday()]:
+            return (), None
         reason = closure(day) if periods else "no_classes"
         if reason is None:
-            # Tomorrow can still be known independently of today.
-            if offset == 0:
-                tomorrow = day + timedelta(days=1)
-                status = closure(tomorrow) if week[tomorrow.weekday()] else "no_classes"
-                result["school_tomorrow"] = None if status is None else status == "school_day"
-            break
+            return (), None
         if reason != "school_day":
+            if not extra:
+                return (), reason
             periods = ()
+        periods = [*periods, *extra]
+    return tuple((datetime.combine(day, start, tz), datetime.combine(day, end, tz))
+                 for start, end in merge_periods(periods)), "school_day"
+
+
+def next_boundary(now, week, closure=lambda _: "school_day", rotation=None, week_b=(), events=()):
+    midnight = datetime.combine(now.date() + timedelta(days=1), time.min, now.tzinfo)
+    periods, _ = resolve(now.date(), now.tzinfo, week, closure, rotation, week_b, events)
+    boundaries = [t for pair in periods for t in pair]
+    for event in day_events(events, now.date()):
+        if event["mode"] != "cancel":
+            boundaries.extend(datetime.combine(now.date(), t, now.tzinfo) for t in event["period"])
+    return min((t for t in boundaries if t > now), default=midnight)
+
+
+def project(now, week, closure, rotation=None, week_b=(), events=()):
+    """Never project a next event across a gap in calendar coverage."""
+    result = dict.fromkeys(FLAGS + SENSORS)
+    if not any(week) and not any(week_b) and not any(e["until"] > now.date() for e in events):
+        return result
+
+    def daily(day):
+        return resolve(day, now.tzinfo, week, closure, rotation, week_b, events)
+
+    for offset in range(367):
+        day = now.date() + timedelta(days=offset)
+        periods, reason = daily(day)
+        if reason is None:
+            if offset == 0:
+                tomorrow, status = daily(day + timedelta(days=1))
+                result["school_tomorrow"] = None if status is None else bool(tomorrow)
+            break
         if offset == 0:
             noon = datetime.combine(day, time(12), now.tzinfo)
             result.update(
