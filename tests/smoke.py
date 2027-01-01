@@ -122,6 +122,10 @@ async def start(folder, offline, attempts):
         assert set(map(str, result["data_schema"].schema)) == {"name"}
         flow = hass.config_entries.flow
         result = await flow.async_configure(result["flow_id"], {"name": "Alex"})
+        snapshot = await hass.data[DOMAIN].store.async_load()
+        for row in snapshot["rows"]:
+            if "corse" in str(row).casefold() and row.get("annee_scolaire") in ("2025-2026", "2026-2027"):
+                print("Corsica source", row, flush=True)
         assert result["step_id"] == "timetable"
         assert not hass.config_entries.async_entries(DOMAIN)
         for lang, monday in (("en", "Monday"), ("fr", "Lundi")):
