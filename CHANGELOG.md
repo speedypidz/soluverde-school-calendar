@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.0.0-beta.5 — Unreleased
+## 1.0.0-beta.6 — Unreleased
+
+- Remove an exception by date, half-day, inclusive date range, next event or UID.
+- Preserve unaffected dates and reject ambiguous matches without saving changes.
+- Use Home Assistant local time for schedules and sensors while preserving mainland civil dates.
+
+## 1.0.0-beta.5
 
 - Clarify absence, extra class and schedule change labels and validation errors in English and French.
 - Fresh install required. Each profile has a new school calendar identity and local override store.

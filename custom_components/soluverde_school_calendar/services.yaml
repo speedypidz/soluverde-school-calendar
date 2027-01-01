@@ -39,8 +39,23 @@ remove_exception:
       integration: soluverde_school_calendar
       domain: calendar
   fields:
+    day:
+      selector:
+        date:
+    last_day:
+      selector:
+        date:
+    part:
+      selector:
+        select:
+          options: [day, morning, afternoon]
+          translation_key: part
+    mode:
+      selector:
+        select:
+          options: [next]
+          translation_key: removal
     uid:
-      required: true
       selector:
         text:
 clear_exceptions:

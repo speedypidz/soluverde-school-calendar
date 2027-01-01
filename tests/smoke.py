@@ -298,6 +298,15 @@ async def start(folder, offline, attempts):
         assert entry.runtime_data.data["next_exception"] == future
         assert hass.states.get(reason_id).state == "School trip"
         assert second.runtime_data.data["next_exception_reason"] is None
+        await hass.services.async_call(DOMAIN, "remove_exception", {
+            **target, "mode": "next",
+        }, blocking=True)
+        assert entry.runtime_data.data["next_exception"] is None
+        await hass.services.async_call(DOMAIN, "remove_exception", {
+            **target, "day": today.isoformat(), "part": "morning",
+        }, blocking=True)
+        assert entry.runtime_data.day(today).exceptions[0].start.hour == 12
+        assert entry.runtime_data.data["exception_tomorrow"]
         await hass.services.async_call(DOMAIN, "clear_exceptions", {
             **target, "confirm": True,
         }, blocking=True)
@@ -393,6 +402,13 @@ async def start(folder, offline, attempts):
                 await calendar.async_delete_event(event_id)
             assert len(await classes()) == 2
         entry.runtime_data.day.cache_clear()
+        from zoneinfo import ZoneInfo
+        with patch("homeassistant.util.dt.get_default_time_zone", return_value=ZoneInfo("Indian/Reunion")):
+            with patch("homeassistant.util.dt.utcnow", return_value=datetime(2027, 1, 3, 21, tzinfo=UTC)):
+                assert profile.source.today() == start.date()
+                profile.snapshot()
+                assert profile.day(start.date()).events[0].start.utcoffset() == timedelta(hours=4)
+        profile.snapshot()
         new_year = datetime(2027, 1, 1, 10, tzinfo=UTC)
         closures = await calendar.async_get_events(hass, new_year, new_year + timedelta(hours=1))
         assert {"info:public:2027-01-01", "info:holiday:2027-01-01"} <= {e.uid for e in closures}

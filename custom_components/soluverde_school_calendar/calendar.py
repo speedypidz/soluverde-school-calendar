@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .entity import SchoolEntity
-from .exceptions import PARIS, decode
+from .exceptions import decode, remove
 from .timetable import NOON, halves
 
 PARALLEL_UPDATES = 0
@@ -86,13 +86,13 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
     @property
     def event(self):
         if self._snapshot is not self.coordinator.data:
-            self._current = self._next(dt_util.utcnow().astimezone(PARIS))
+            self._current = self._next(dt_util.utcnow().astimezone(self.coordinator.tz))
             self._snapshot = self.coordinator.data
         return self._current
 
     @property
     def extra_state_attributes(self):
-        now = dt_util.utcnow().astimezone(PARIS)
+        now = dt_util.utcnow().astimezone(self.coordinator.tz)
         days = sorted({max(now.date(), e["first"]) for e in self.coordinator.events
                        if e["until"] > now.date()})
         for day in days:
@@ -106,8 +106,8 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
         if end_date <= start_date:
             return []
         events = {}
-        day = start_date.astimezone(PARIS).date()
-        while datetime.combine(day, time.min, PARIS) < end_date:
+        day = start_date.astimezone(self.coordinator.tz).date()
+        while datetime.combine(day, time.min, self.coordinator.tz) < end_date:
             for item in self._visible(day):
                 if item.start < end_date and item.end > start_date:
                     events[item.uid] = item
@@ -154,14 +154,14 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
                 if event.get("rrule") or event.get("recurrence_id"):
                     raise _error("no_repeat")
                 start, end = event[EVENT_START], event[EVENT_END]
-                row = {"start": start.isoformat(), "end": end.isoformat(),
+                row = {"time_zone": str(coordinator.tz), "start": start.isoformat(), "end": end.isoformat(),
                        "all_day": not isinstance(start, datetime),
                        "summary": event["summary"].strip(),
                        "description": event.get("description"), "location": event.get("location")}
                 if uid in rows and "part" in rows[uid] and not row["all_day"]:
                     existing = decode(rows[uid])
                     part = existing["part"]
-                    first = datetime.combine(existing["first"], time.min, PARIS)
+                    first = datetime.combine(existing["first"], time.min, self.coordinator.tz)
                     noon = first.replace(hour=12)
                     expected = (first, noon) if part == "morning" else (noon, first + timedelta(days=1))
                     if (start, end) != expected:
@@ -170,11 +170,11 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
                 if part != "day":
                     row["part"] = part
                 if original:
-                    if row["all_day"] or start.astimezone(PARIS).date() != lesson_day:
+                    if row["all_day"] or start.astimezone(self.coordinator.tz).date() != lesson_day:
                         raise _error("same_day")
                     row.update(original=original, skip=skip)
                 try:
-                    decoded = decode(row)
+                    decoded = decode(row, coordinator.tz)
                     if "period" in decoded:
                         left, right = decoded["period"]
                         pieces = halves(left, right)
@@ -185,16 +185,20 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
                         ):
                             raise _error("same_half")
                         if len(pieces) == 2:
-                            split = datetime.combine(decoded["first"], NOON, PARIS).isoformat()
+                            split = datetime.combine(decoded["first"], NOON, self.coordinator.tz).isoformat()
                             rows[uuid4().hex] = {**row, "start": split}
                             row["end"] = split
                 except ValueError as exc:
                     raise _error("invalid_exception") from exc
                 rows[uid] = row
-            await coordinator.store.async_save(rows)
-            coordinator.set_rows(rows)
-            coordinator.async_set_updated_data(coordinator.snapshot())
-            coordinator.schedule()
+            await self._save(rows)
+
+    async def _save(self, rows):
+        coordinator = self.coordinator
+        await coordinator.store.async_save(rows)
+        coordinator.set_rows(rows)
+        coordinator.async_set_updated_data(coordinator.snapshot())
+        coordinator.schedule()
 
     async def async_create_event(self, **kwargs):
         await self._change(uuid4().hex, kwargs, create=True)
@@ -225,17 +229,23 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
                 raise _error("add_missing_times" if mode == "add" else "replace_missing_times")
             if last_day or part != "day":
                 raise _error("cancel_fields_only")
-            begin = datetime.combine(day, start, PARIS)
-            finish = datetime.combine(day, end, PARIS)
+            begin = datetime.combine(day, start, self.coordinator.tz)
+            finish = datetime.combine(day, end, self.coordinator.tz)
             if mode == "add":
                 reason = "+ " + reason
         await self._change(uuid4().hex, {EVENT_START: begin, EVENT_END: finish, "summary": reason},
                            create=True, part=part)
 
-    async def async_remove_exception(self, uid):
-        if uid not in self.coordinator.rows:
-            raise _error("unknown_event")
-        await self.async_delete_event(uid)
+    async def async_remove_exception(self, uid=None, day=None, last_day=None, part="day", mode=None):
+        coordinator = self.coordinator
+        async with coordinator.edit_lock:
+            try:
+                rows = remove(coordinator.rows, coordinator.events, coordinator.source.today(),
+                              daily=coordinator.day, uid=uid, day=day, last_day=last_day,
+                              part=part, mode=mode)
+            except ValueError as exc:
+                raise _error(str(exc)) from exc
+            await self._save(rows)
 
     async def async_clear_exceptions(self, confirm):
         if confirm is not True:
