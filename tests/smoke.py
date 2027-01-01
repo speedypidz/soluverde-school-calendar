@@ -268,6 +268,7 @@ async def start(folder, offline, attempts):
         listed = await calendar.async_get_events(hass, now - timedelta(days=1), now + timedelta(days=1))
         assert len(listed) == 1 and listed[0].all_day and listed[0].uid
         uid = listed[0].uid
+        assert hass.states.get(calendar_id).attributes["uid"] == uid
         await calendar.async_update_event(uid, {
             "summary": "Trip", "dtstart": datetime.combine(today, datetime.min.time(), UTC)
             + timedelta(hours=9), "dtend": datetime.combine(today, datetime.min.time(), UTC)

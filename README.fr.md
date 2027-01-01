@@ -88,7 +88,7 @@ data:
 
 Utilisez les modes `add` et `replace` avec heures de début et de fin, ou `cancel` sans horaires
 avec une date de fin `last_day` facultative et inclusive. Utilisez `soluverde_school_calendar.remove_exception`
-avec `uid` pour un événement ou `soluverde_school_calendar.clear_exceptions` avec `confirm: true`
+avec `uid` pour un événement (attribut `uid` du calendrier pour l’événement en cours ou le prochain) ou `soluverde_school_calendar.clear_exceptions` avec `confirm: true`
 pour supprimer toutes les exceptions du calendrier ciblé, passées et futures.
 
 ## Sources du calendrier

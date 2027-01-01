@@ -83,7 +83,7 @@ data:
 ```
 
 Use `add` or `replace` with start and end times. Use `cancel` without times and with an optional
-inclusive `last_day`. Use `soluverde_school_calendar.remove_exception` with `uid` for one event.
+inclusive `last_day`. Use `soluverde_school_calendar.remove_exception` with `uid` for one event. The calendar exposes the current or next event’s `uid` as an attribute.
 Calling `soluverde_school_calendar.clear_exceptions` with `confirm: true` deletes all past and future
 exceptions in the targeted calendar.
 

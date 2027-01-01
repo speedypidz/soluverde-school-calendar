@@ -54,7 +54,7 @@ class Rotation:
                 if False in days:
                     label = "B" if label == "A" else "A"
                 elif None in days:
-                    label = None
+                    return None
             cursor += step
             self.labels[cursor] = label
         return self.labels[target]

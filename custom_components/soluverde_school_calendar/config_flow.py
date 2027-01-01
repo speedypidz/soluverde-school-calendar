@@ -51,7 +51,6 @@ class LocalHolidaySteps:
     async def _profile(self, values, errors, previous=None):
         self._pending = {"academy": values["academy"]}
         self._previous = previous or {}
-        self._week = {}
         self._week = self._validate_days(values, errors)
         if errors:
             return None

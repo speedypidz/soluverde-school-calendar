@@ -52,6 +52,12 @@ class ExceptionCalendar(SchoolEntity, CalendarEntity):
         _, uid = min(events)
         return _event(uid, self.coordinator.rows[uid])
 
+    @property
+    def extra_state_attributes(self):
+        """Expose the current or next event ID for remove_exception."""
+        event = self.event
+        return {"uid": event.uid} if event else {}
+
     async def async_get_events(self, hass, start_date, end_date):
         events = []
         for uid, row in self.coordinator.rows.items():
@@ -87,7 +93,6 @@ class ExceptionCalendar(SchoolEntity, CalendarEntity):
             coordinator.set_rows(rows)
             coordinator.async_set_updated_data(coordinator.snapshot())
             coordinator.schedule()
-            self.async_update_event_listeners()
 
     async def async_create_event(self, **kwargs):
         await self._change(uuid4().hex, kwargs, create=True)
