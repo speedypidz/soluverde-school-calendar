@@ -9,11 +9,19 @@ automations when each student has class, including half days and exceptions.
 
 ## Development status
 
-Preview **1.0.0-beta.6** for Home Assistant Core **2026.12.4** or later.
-This preview covers metropolitan zones A, B and C only. It reports official
+Preview **1.0.0-beta.7** for Home Assistant Core **2026.12.4** or later.
+This preview covers zones A, B, C and Corsica. It reports official
 holiday dates, excluding bridges, from local midnight up to but excluding
 the return date.
 Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
+
+### Corsica
+
+Select **Corse** in the academy list. The national public holiday calendar applies.
+The [academy calendar](https://www.ac-corse.fr/calendrier-scolaire-122048)
+confirms the four breaks and the start of summer on 3 July 2027. Until the ministry
+publishes the summer interval, coverage stops after that date. Local school closures
+missing from the export can be entered as exceptions.
 
 ## Upgrade and weekly timetable
 

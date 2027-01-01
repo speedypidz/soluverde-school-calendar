@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.0.0-beta.6 — Unreleased
+## 1.0.0-beta.7 — Unreleased
+
+- Add Corsica to academy selection with its own school dates and national public holidays.
+- Preserve existing profiles, timetable history and entity IDs.
+
+## 1.0.0-beta.6
 
 - Remove an exception by date, half-day, inclusive date range, next event or UID.
 - Preserve unaffected dates and reject ambiguous matches without saving changes.

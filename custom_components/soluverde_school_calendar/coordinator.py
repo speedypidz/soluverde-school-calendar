@@ -14,8 +14,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, URL
-from .school_engine import local_date, lookup, parse
-from .holidays import bridge_index, default_region, public_state, territory
+from .school_engine import bridge_index, lookup, parse
+from .holidays import default_region, public_state, territory
 from .public_data import PublicData
 from .exceptions import decode
 from .timetable import DAYS, Rotation, build_day, day_events, next_exception, parse_day, period_for, project
@@ -66,7 +66,7 @@ class SchoolData:
                         self.index = await self.hass.async_add_executor_job(
                             parse, cached["rows"], MINISTRY_TZ
                         )
-                        self.bridges = bridge_index(cached["rows"], MINISTRY_TZ, local_date)
+                        self.bridges = bridge_index(cached["rows"], MINISTRY_TZ)
                         self.synced = stamp
                     except (KeyError, ValueError, TypeError, AttributeError):
                         self.index = {}
@@ -91,10 +91,10 @@ class SchoolData:
                 ):
                     raise ValueError("Incomplete coverage")
                 today = self.today()
-                if any(key not in index and value[1][-1][1] > today
+                if any(value[2] > today and (key not in index or index[key][2] < value[2])
                        for key, value in self.index.items()):
                     raise ValueError("Calendar coverage regressed")
-                bridges = bridge_index(rows, MINISTRY_TZ, local_date)
+                bridges = bridge_index(rows, MINISTRY_TZ)
                 await self.store.async_save({"rows": rows, "synced": now.isoformat()})
             except (ClientError, TimeoutError, ValueError, KeyError, TypeError,
                     AttributeError, OSError) as exc:

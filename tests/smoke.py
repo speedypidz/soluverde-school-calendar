@@ -122,10 +122,6 @@ async def start(folder, offline, attempts):
         assert set(map(str, result["data_schema"].schema)) == {"name"}
         flow = hass.config_entries.flow
         result = await flow.async_configure(result["flow_id"], {"name": "Alex"})
-        snapshot = await hass.data[DOMAIN].store.async_load()
-        for row in snapshot["rows"]:
-            if "corse" in str(row).casefold() and row.get("annee_scolaire") in ("2025-2026", "2026-2027"):
-                print("Corsica source", row, flush=True)
         assert result["step_id"] == "timetable"
         assert not hass.config_entries.async_entries(DOMAIN)
         for lang, monday in (("en", "Monday"), ("fr", "Lundi")):
@@ -192,6 +188,7 @@ async def start(folder, offline, attempts):
         assert invalid["errors"] == {"monday": "invalid_period"}, invalid
         week = {"monday": "08:30-11:30, 13:30-16:30", "friday": "09:00-12:00"}
         for academy, region in (("Nancy-Metz", "alsace_moselle_no_friday"),
+                                ("Corse", "metropole"),
                                 ("Paris", "metropole")):
             values = {"academy": academy, **week}
             result = await configure(options["flow_id"], values)
@@ -206,6 +203,10 @@ async def start(folder, offline, attempts):
             assert entry.runtime_data.academy == academy
             assert entry.runtime_data.region == region
             assert entry.runtime_data.public.synced, region
+            if academy == "Corse":
+                assert entry.runtime_data.data["zone"] == "Corse"
+                assert "department" not in entry.options
+                options = await hass.config_entries.options.async_init(entry.entry_id)
             if academy == "Nancy-Metz":
                 options = await hass.config_entries.options.async_init(entry.entry_id)
                 previous = {str(k): k.description["suggested_value"]
