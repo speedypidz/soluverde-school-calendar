@@ -8,7 +8,7 @@ import unittest
 sys.path.append(str(Path(__file__).resolve().parents[1] / "custom_components" /
                     "soluverde_school_calendar"))
 from exceptions import PARIS, decode, next_exception
-from timetable import Rotation, next_boundary, parse_day, project
+from timetable import period_for, save_period, Rotation, next_boundary, parse_day, project
 
 NOW = datetime(2027, 1, 4, 8, 30, tzinfo=PARIS)
 A = (parse_day("08:00-10:00"),) + ((),) * 6
@@ -83,6 +83,39 @@ class RotationTests(unittest.TestCase):
         self.assertEqual(next_exception(events, date(2027, 1, 3)), (NOW.date(), "Strike"))
         self.assertEqual(next_exception(events, NOW.date()), (None, None))
         self.assertEqual(next_exception([], NOW.date()), (None, None))
+
+    def test_archive_legacy_and_later_timetables(self):
+        old = {"academy": "Paris", "monday": "08:00-12:00"}
+        new = save_period(old, {"academy": "Dijon", "valid_from": "2027-09-01",
+                                "valid_until": "2028-06-30", "monday": "09:00-11:00"})
+        latest = save_period(new, {"academy": "Paris", "valid_from": "2028-09-01"})
+        versions = [*latest["history"], latest]
+        self.assertEqual(len(versions), 3)
+        self.assertNotIn("history", versions[1])
+        self.assertEqual(period_for(versions, date(2027, 8, 31))[0]["monday"], old["monday"])
+        self.assertEqual(period_for(versions, date(2027, 9, 1))[0]["academy"], "Dijon")
+        self.assertTrue(period_for(versions, date(2028, 6, 30))[1])
+        self.assertFalse(period_for(versions, date(2028, 7, 1))[1])
+        self.assertTrue(period_for(versions, date(2028, 9, 1))[1])
+
+    def test_no_classes_outside_dates_and_forecast(self):
+        schedule = lambda day: (A if day > NOW.date() else ((),)*7, lambda _: "school_day", None, ())
+        result = project(NOW, A, lambda _: None, schedule=schedule)
+        self.assertFalse(result["school_today"])
+        self.assertEqual(result["next_school_day"], date(2027, 1, 11))
+
+    def test_suppress_and_reschedule_one_period(self):
+        week = (parse_day("08:00-10:00, 13:00-16:00"),) + ((),) * 6
+        row = {"original": ["08:00:00", "10:00:00"], "skip": True, "all_day": False,
+               "summary": "Cancelled", "start": "2027-01-04T08:00:00+01:00",
+               "end": "2027-01-04T10:00:00+01:00"}
+        data = project(NOW, week, lambda _: "school_day", events=[decode(row)])
+        self.assertFalse(data["school_morning"])
+        self.assertTrue(data["school_afternoon"])
+        row.update(skip=False, start="2027-01-04T09:00:00+01:00")
+        data = project(NOW, week, lambda _: "school_day", events=[decode(row)])
+        self.assertEqual(data["next_start"].hour, 9)
+        self.assertFalse(data["in_class"])
 
     def test_invalid_event(self):
         for args in (("Trip", "12:00", "10:00"), ("+",), ("",), ("Trip", "02:30")):

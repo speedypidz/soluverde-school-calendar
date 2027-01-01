@@ -17,7 +17,7 @@ from .school_engine import local_date, lookup, parse
 from .holidays import bridge_index, default_region, public_state, territory
 from .public_data import PublicData
 from .exceptions import decode, next_exception
-from .timetable import DAYS, Rotation, day_events, next_boundary, parse_day, project
+from .timetable import DAYS, Rotation, day_events, next_boundary, parse_day, period_for, project
 
 _LOGGER = logging.getLogger(__name__)
 PARIS = ZoneInfo("Europe/Paris")
@@ -115,17 +115,24 @@ class CalendarCoordinator(DataUpdateCoordinator):
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=entry,
                          update_interval=timedelta(hours=1))
         self.source = shared(hass)
-        self.academy = entry.options.get("academy", entry.data["academy"])
-        self.region = entry.options.get("region", default_region(self.academy))
-        area = territory(self.region)
-        if area not in self.source.public:
-            self.source.public[area] = PublicData(hass, area)
-        self.public = self.source.public[area]
-        self.week = tuple(parse_day(entry.options.get(day, "")) for day in DAYS)
-        self.cancel_boundary = None
         self.options = entry.options
-        self.week_b = tuple(parse_day(entry.options["week_b"].get(day, "")) for day in DAYS) \
-            if entry.options.get("alternating") else ()
+        self.cancel_boundary = None
+        self.versions = []
+        self.calendars = {}
+        for record in [*entry.options.get("history", []), entry.options]:
+            academy = record.get("academy", entry.data["academy"])
+            region = record.get("region", default_region(academy))
+            area = territory(region)
+            if area not in self.source.public:
+                self.source.public[area] = PublicData(hass, area)
+            self.calendars[area] = self.source.public[area]
+            week = tuple(parse_day(record.get(day, "")) for day in DAYS)
+            other = ()
+            if record.get("alternating"):
+                other = tuple(parse_day(record["week_b"].get(day, "")) for day in DAYS)
+            self.versions.append({**record, "academy": academy, "region": region,
+                                  "week": week, "other": other, "public": self.calendars[area]})
+        self.rotations = {}
         self.store = Store(hass, 1, DOMAIN + ".exceptions." + entry.entry_id)
         self.rows = {}
         self.events = []
@@ -135,24 +142,65 @@ class CalendarCoordinator(DataUpdateCoordinator):
         events = [decode(row) for row in rows.values()]
         self.rows, self.events = rows, events
 
-    def rotation(self):
-        if not self.week_b:
-            return None
-        holiday = None
-        if self.options.get("pause"):
-            def holiday(day):
-                return lookup(self.source.index, self.academy, day)[1]
-        return Rotation(date.fromisoformat(self.options["anchor"]), holiday)
+    def record(self, day):
+        return period_for(self.versions, day)[0]
 
+    @property
+    def academy(self):
+        return self.record(self.source.today())["academy"]
+
+    @property
+    def region(self):
+        return self.record(self.source.today())["region"]
+
+    @property
+    def public(self):
+        return self.record(self.source.today())["public"]
+
+    @property
+    def week(self):
+        return self.record(self.source.today())["week"]
+
+    def rotation(self, day=None):
+        record = self.record(day or self.source.today())
+        if not record["other"]:
+            return None
+        key = (record["academy"], record["anchor"], record.get("pause", False))
+        if key not in self.rotations:
+            holiday = None
+            if key[2]:
+                def holiday(when):
+                    return lookup(self.source.index, key[0], when)[1]
+            self.rotations[key] = Rotation(date.fromisoformat(key[1]), holiday)
+        return self.rotations[key]
+
+    def schedule_for(self, day):
+        record, valid = period_for(self.versions, day)
+        if not valid:
+            return ((),) * 7, self.closure, None, ()
+        return record["week"], self.closure, self.rotation(day), record["other"]
+
+    def week_label(self, day):
+        if not period_for(self.versions, day)[1]:
+            return None
+        cycle = self.rotation(day)
+        return cycle.label(day) if cycle else "fixed"
+
+    def official(self, day):
+        record = self.record(day)
+        academy = record["academy"]
+        zone, holiday = lookup(self.source.index, academy, day)
+        public = public_state(record["public"].index, record["region"], day)
+        bridge = (academy, day) in self.source.bridges
+        return zone, holiday, public, bridge
 
     def closure(self, day):
-        holiday = lookup(self.source.index, self.academy, day)[1]
-        public = public_state(self.public.index, self.region, day)
+        _, holiday, public, bridge = self.official(day)
         if holiday:
             return "school_holiday"
         if public:
             return "public_holiday"
-        if (self.academy, day) in self.source.bridges:
+        if bridge:
             return "school_bridge"
         if holiday is None or public is None:
             return None
@@ -162,24 +210,28 @@ class CalendarCoordinator(DataUpdateCoordinator):
         now = dt_util.utcnow().astimezone(PARIS)
         today = now.date()
         cutoff = dt_util.utcnow() - timedelta(hours=72)
-        zone, current = lookup(self.source.index, self.academy, today)
-        _, tomorrow = lookup(self.source.index, self.academy, today + timedelta(days=1))
+        self.rotations.clear()
         next_day = today + timedelta(days=1)
-        rotation = self.rotation()
+        zone, current, public, bridge = self.official(today)
+        _, tomorrow, public_next, bridge_next = self.official(next_day)
+        configured = any((any(r["week"]) or any(r["other"]))
+                         and r.get("valid_until", "9999-12-31") >= today.isoformat()
+                         for r in self.versions)
         changes = day_events(self.events, today)
         next_date, next_reason = next_exception(self.events, today)
-        return {**project(now, self.week, self.closure, rotation, self.week_b, self.events),
-                "current_week": rotation.label(today) if rotation else "fixed",
-                "next_week": rotation.label(today + timedelta(days=7)) if rotation else "fixed",
+        return {**project(now, ((),) * 7, self.closure, events=self.events,
+                          schedule=self.schedule_for, configured=configured),
+                "current_week": self.week_label(today),
+                "next_week": self.week_label(today + timedelta(days=7)),
                 "exception_today": bool(changes),
                 "exception_tomorrow": bool(day_events(self.events, next_day)),
                 "exception_reason": " / ".join(e["reason"] for e in changes)[:255] or None,
                 "next_exception": next_date,
                 "next_exception_reason": next_reason,
-                "public_holiday": public_state(self.public.index, self.region, today),
-                "public_holiday_tomorrow": public_state(self.public.index, self.region, next_day),
-                "school_bridge": None if current is None else (self.academy, today) in self.source.bridges,
-                "school_bridge_tomorrow": None if tomorrow is None else (self.academy, next_day) in self.source.bridges,
+                "public_holiday": public,
+                "public_holiday_tomorrow": public_next,
+                "school_bridge": None if current is None else bridge,
+                "school_bridge_tomorrow": None if tomorrow is None else bridge_next,
                 "academy": self.academy, "zone": zone, "school_holidays": current,
                 "school_holidays_tomorrow": tomorrow, "last_sync": self.source.synced,
                 "public_last_sync": self.public.synced,
@@ -193,14 +245,16 @@ class CalendarCoordinator(DataUpdateCoordinator):
         else:
             success = await self.source.refresh(force=True)
         for profile in tuple(self.source.profiles):
-            if not public or profile.public is self.public:
+            if not public or self.public in profile.calendars.values():
                 profile.async_set_updated_data(profile.snapshot())
                 profile.schedule()
         return success
 
     async def _async_update_data(self):
         await self.source.refresh()
-        await self.public.refresh(self.source.today())
+        for calendar in self.calendars.values():
+            await calendar.refresh(self.source.today())
+        self.rotations.clear()
         if self.cancel_boundary:
             self.schedule()
         return self.snapshot()
@@ -209,8 +263,8 @@ class CalendarCoordinator(DataUpdateCoordinator):
         self.source.profiles.add(self)
         if self.cancel_boundary:
             self.cancel_boundary()
-        boundary = next_boundary(dt_util.utcnow().astimezone(PARIS), self.week,
-                                 self.closure, self.rotation(), self.week_b, self.events)
+        now = dt_util.utcnow().astimezone(PARIS)
+        boundary = next_boundary(now, *self.schedule_for(now.date()), self.events)
         self.cancel_boundary = async_track_point_in_time(self.hass, self.on_boundary, boundary)
 
     async def on_boundary(self, now):

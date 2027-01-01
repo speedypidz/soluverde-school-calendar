@@ -21,6 +21,11 @@ def decode(row):
     start, end = start.astimezone(PARIS), end.astimezone(PARIS)
     if start.date() != end.date() or start >= end or start.time() < time(3):
         raise ValueError("Use a single Paris day from 03:00")
+    if "original" in row:
+        original = tuple(time.fromisoformat(t) for t in row["original"])
+        return {"first": start.date(), "until": start.date() + timedelta(days=1),
+                "period": (start.time(), end.time()), "mode": "skip" if row.get("skip") else "edit",
+                "original": original, "reason": summary}
     add = summary.startswith("+")
     return {"first": start.date(), "until": start.date() + timedelta(days=1),
             "period": (start.time(), end.time()), "mode": "add" if add else "replace",

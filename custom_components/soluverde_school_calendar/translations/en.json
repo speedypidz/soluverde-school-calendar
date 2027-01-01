@@ -36,11 +36,22 @@
           "friday": "Friday",
           "saturday": "Saturday",
           "sunday": "Sunday",
-          "alternating": "Alternate weeks A and B"
+          "alternating": "Alternate weeks A and B",
+          "valid_from": "Valid from (optional)",
+          "valid_until": "Valid through (optional)",
+          "show_classes": "Show classes",
+          "show_holidays": "Show school holidays",
+          "show_public": "Show public holidays",
+          "show_bridges": "Show school bridges",
+          "show_exceptions": "Show individual exceptions",
+          "show_lunch": "Show lunch breaks",
+          "show_weeks": "Show A/B weeks on Mondays"
         },
         "data_description": {
           "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
-          "alternating": "These times will be week A. Set week B on the next screen."
+          "alternating": "These times will be week A. Set week B on the next screen.",
+          "valid_from": "Use a later start to keep earlier weeks. Keeping the same start edits the current version.",
+          "valid_until": "Leave blank for no end date.\n\n**Calendar display**\n\nThese switches only change which events appear in Calendar."
         },
         "description": "**School academy**"
       },
@@ -67,7 +78,9 @@
       "empty_name": "Enter a name.",
       "duplicate_name": "This name is in use.",
       "no_data": "No current school year is available.",
-      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30."
+      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30.",
+      "invalid_dates": "Check the dates. The end cannot precede the start.",
+      "overlap": "Choose a start date after the archived timetable."
     },
     "abort": {
       "cannot_connect": "No valid data. Check your connection and retry in five minutes.",
@@ -191,7 +204,7 @@
     },
     "calendar": {
       "exceptions": {
-        "name": "School exceptions"
+        "name": "School calendar"
       }
     }
   },
@@ -208,11 +221,22 @@
           "friday": "Friday",
           "saturday": "Saturday",
           "sunday": "Sunday",
-          "alternating": "Alternate weeks A and B"
+          "alternating": "Alternate weeks A and B",
+          "valid_from": "Valid from (optional)",
+          "valid_until": "Valid through (optional)",
+          "show_classes": "Show classes",
+          "show_holidays": "Show school holidays",
+          "show_public": "Show public holidays",
+          "show_bridges": "Show school bridges",
+          "show_exceptions": "Show individual exceptions",
+          "show_lunch": "Show lunch breaks",
+          "show_weeks": "Show A/B weeks on Mondays"
         },
         "data_description": {
           "academy": "**School zone and public holidays**\n\nSchool zone and public holidays are set automatically. For Nancy-Metz or Strasbourg, submit to confirm local details.\n\n**Weekly timetable**\n\nParis time, 24-hour format. Select a schedule or enter your own.\n\n- Full day  08:25-11:35, 13:25-16:35\n- Half day  08:25-11:35\n- Continuous day  08:25-16:35\n\n**Days without classes**\n\nLeave days without classes blank. Without a timetable or upcoming exceptions, the nine class sensors are unavailable.",
-          "alternating": "These times will be week A. Set week B on the next screen."
+          "alternating": "These times will be week A. Set week B on the next screen.",
+          "valid_from": "Use a later start to keep earlier weeks. Keeping the same start edits the current version.",
+          "valid_until": "Leave blank for no end date.\n\n**Calendar display**\n\nThese switches only change which events appear in Calendar."
         },
         "description": "**School academy**"
       },
@@ -250,7 +274,9 @@
       }
     },
     "error": {
-      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30."
+      "invalid_period": "Use ordered, non-overlapping intervals between 03:00 and 23:59. Example: 08:30-11:30, 13:30-16:30.",
+      "invalid_dates": "Check the dates. The end cannot precede the start.",
+      "overlap": "Choose a start date after the archived timetable."
     }
   },
   "exceptions": {
@@ -265,6 +291,12 @@
     },
     "invalid_exception": {
       "message": "Enter a reason and a valid range. Timed events must be on one Paris day from 03:00."
+    },
+    "read_only": {
+      "message": "Official dates, lunch breaks and week labels are read-only."
+    },
+    "same_day": {
+      "message": "Keep the class on the same day. To move it, cancel it and add a new class."
     }
   },
   "selector": {

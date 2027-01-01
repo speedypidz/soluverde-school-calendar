@@ -1,6 +1,6 @@
 """Weekly class intervals and calendar-aware projections in local school time."""
 
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 import re
 
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -74,26 +74,61 @@ def merge_periods(periods):
     return merged
 
 
-def resolve(day, tz, week, closure, rotation, week_b, events):
-    changes = day_events(events, day)
+DISPLAY = {"show_classes": True, "show_holidays": True, "show_public": True,
+           "show_bridges": True, "show_exceptions": True, "show_lunch": False,
+           "show_weeks": False}
+
+
+def save_period(previous, values):
+    """Later start dates archive the earlier version without recursive histories."""
+    result = dict(values)
+    history = list(previous.get("history", []))
+    start = values.get("valid_from")
+    if start and start > previous.get("valid_from", "") and previous.get("academy"):
+        old = {k: v for k, v in previous.items() if k not in DISPLAY and k != "history"}
+        end = (date.fromisoformat(start) - timedelta(days=1)).isoformat()
+        old["valid_until"] = min(end, old.get("valid_until", end))
+        history.append(old)
+    if history:
+        result["history"] = history
+    return result
+
+
+def period_for(versions, day):
+    """Dates are inclusive. In a gap keep the local calendar but omit classes."""
+    key = day.isoformat()
+    for version in reversed(versions):
+        if version.get("valid_from", "") <= key:
+            return version, key <= version.get("valid_until", "9999-12-31")
+    return versions[0], False
+
+
+def base_periods(day, week, closure, rotation, week_b, changes):
+    """Weekly periods left after closures and one-off edits, before additions."""
     if any(e["mode"] == "cancel" for e in changes):
         return (), "cancelled"
-    extra = [e["period"] for e in changes]
     if any(e["mode"] == "replace" for e in changes):
-        periods = extra
-    else:
-        label = rotation.label(day) if rotation else "A"
-        periods = (week_b if label == "B" else week)[day.weekday()]
-        if label is None and periods != week_b[day.weekday()]:
-            return (), None
-        reason = closure(day) if periods else "no_classes"
-        if reason is None:
-            return (), None
-        if reason != "school_day":
-            if not extra:
-                return (), reason
-            periods = ()
-        periods = [*periods, *extra]
+        return (), "school_day"
+    label = rotation.label(day) if rotation else "A"
+    periods = (week_b if label == "B" else week)[day.weekday()]
+    if label is None and periods != week_b[day.weekday()]:
+        return (), None
+    reason = closure(day) if periods else "no_classes"
+    if reason != "school_day":
+        return (), reason
+    removed = {e["original"] for e in changes if "original" in e}
+    remaining = tuple(p for p in periods if p not in removed)
+    return remaining, "school_day" if remaining else "cancelled"
+
+
+def resolve(day, tz, week, closure, rotation, week_b, events):
+    changes = day_events(events, day)
+    periods, reason = base_periods(day, week, closure, rotation, week_b, changes)
+    if reason is None or any(e["mode"] == "cancel" for e in changes):
+        return (), reason
+    periods = [*periods, *(e["period"] for e in changes if e["mode"] != "skip")]
+    if not periods:
+        return (), reason
     return tuple((datetime.combine(day, start, tz), datetime.combine(day, end, tz))
                  for start, end in merge_periods(periods)), "school_day"
 
@@ -108,13 +143,15 @@ def next_boundary(now, week, closure=lambda _: "school_day", rotation=None, week
     return min((t for t in boundaries if t > now), default=midnight)
 
 
-def project(now, week, closure, rotation=None, week_b=(), events=()):
+def project(now, week, closure, rotation=None, week_b=(), events=(), *, schedule=None, configured=False):
     """Never project a next event across a gap in calendar coverage."""
     result = dict.fromkeys(FLAGS + SENSORS)
-    if not any(week) and not any(week_b) and not any(e["until"] > now.date() for e in events):
+    if not configured and not any(week) and not any(week_b) and not any(e["until"] > now.date() for e in events):
         return result
 
     def daily(day):
+        if schedule is not None:
+            return resolve(day, now.tzinfo, *schedule(day), events)
         return resolve(day, now.tzinfo, week, closure, rotation, week_b, events)
 
     for offset in range(367):

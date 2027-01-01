@@ -1,6 +1,6 @@
-"""Editable exception calendar scoped to one school profile."""
+"""Virtual school calendar with persistent, single-day overrides."""
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from uuid import uuid4
 
 from homeassistant.components.calendar import (
@@ -12,12 +12,13 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .entity import SchoolEntity
 from .exceptions import PARIS, bounds, decode
+from .timetable import DISPLAY, base_periods, day_events, resolve
 
 PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities([ExceptionCalendar(entry, "exceptions")])
+    async_add_entities([SchoolCalendar(entry, "exceptions")])
 
 
 def _error(key):
@@ -32,7 +33,7 @@ def _event(uid, row):
                          description=row.get("description"), location=row.get("location"))
 
 
-class ExceptionCalendar(SchoolEntity, CalendarEntity):
+class SchoolCalendar(SchoolEntity, CalendarEntity):
     _attr_supported_features = (
         CalendarEntityFeature.CREATE_EVENT | CalendarEntityFeature.UPDATE_EVENT
         | CalendarEntityFeature.DELETE_EVENT
@@ -42,34 +43,143 @@ class ExceptionCalendar(SchoolEntity, CalendarEntity):
     def value(self):
         return True
 
+    def _label(self, key):
+        french = self.hass.config.language.startswith("fr")
+        return {
+            "class": ("Class", "École"),
+            "holiday": ("School holidays", "Vacances scolaires"),
+            "bridge": ("School bridge", "Pont scolaire"),
+            "public": ("Public holiday", "Jour férié"),
+            "lunch": ("Lunch break", "Pause déjeuner"),
+            "week": ("Week", "Semaine"),
+            "skip": ("Class cancelled", "Cours annulé"),
+        }[key][int(french)]
+
+    def _show(self, key):
+        return self.coordinator.options.get(key, DISPLAY[key])
+
+    def _generated(self, day):
+        c = self.coordinator
+        _, holiday, public, bridge = c.official(day)
+        tomorrow = day + timedelta(days=1)
+
+        def marker(kind, summary):
+            return CalendarEvent(start=day, end=tomorrow, summary=summary,
+                                 uid=f"info:{kind}:{day}")
+
+        if holiday and self._show("show_holidays"):
+            yield marker("holiday", self._label("holiday"))
+        if bridge and self._show("show_bridges"):
+            yield marker("bridge", self._label("bridge"))
+        if public and self._show("show_public"):
+            name = c.record(day)["public"].index[day.year][day]
+            yield marker("public", name or self._label("public"))
+        if self._show("show_weeks") and day.weekday() == 0:
+            label = c.week_label(day)
+            if label in ("A", "B"):
+                yield marker("week", f"{self._label('week')} {label}")
+        schedule = c.schedule_for(day)
+        if self._show("show_classes"):
+            periods, _ = base_periods(day, *schedule, day_events(c.events, day))
+            for start, end in periods:
+                yield CalendarEvent(
+                    start=datetime.combine(day, start, PARIS),
+                    end=datetime.combine(day, end, PARIS),
+                    summary=self._label("class"),
+                    uid=f"class:{day}:{start:%H%M}-{end:%H%M}",
+                )
+        if self._show("show_lunch"):
+            periods, _ = resolve(day, PARIS, *schedule, c.events)
+            noon = datetime.combine(day, time(12), PARIS)
+            for (_, left), (right, _) in zip(periods, periods[1:]):
+                if left <= noon <= right:
+                    yield CalendarEvent(start=left, end=right, summary=self._label("lunch"),
+                                        uid=f"info:lunch:{day}")
+
+    def _manual(self, start, end):
+        if not self._show("show_exceptions"):
+            return
+        for uid, row in self.coordinator.rows.items():
+            first, last = bounds(row)
+            if first < end and last > start:
+                yield _event(uid, row)
+
+    @staticmethod
+    def _bounds(event):
+        if event.all_day:
+            return (datetime.combine(event.start, time.min, PARIS),
+                    datetime.combine(event.end, time.min, PARIS))
+        return event.start, event.end
+
     @property
     def event(self):
-        now = dt_util.utcnow()
-        events = [(bounds(row)[0], uid) for uid, row in self.coordinator.rows.items()
-                  if bounds(row)[1] > now]
-        if not events:
-            return None
-        _, uid = min(events)
-        return _event(uid, self.coordinator.rows[uid])
+        now = dt_util.utcnow().astimezone(PARIS)
+        # Prefer an active class over an overlapping all-day label.
+        for offset in range(367):
+            day = now.date() + timedelta(days=offset)
+            end = datetime.combine(day + timedelta(days=1), time.min, PARIS)
+            start = max(now, datetime.combine(day, time.min, PARIS))
+            candidates = [*self._manual(start, end), *self._generated(day)]
+            active = []
+            for item in candidates:
+                first, last = self._bounds(item)
+                if last > now:
+                    active.append(((max(first, now), item.all_day, item.uid.startswith("info:"),
+                                    first, item.uid), item))
+            if active:
+                return min(active, key=lambda pair: pair[0])[1]
+        return None
 
     @property
     def extra_state_attributes(self):
-        """Expose the current or next event ID for remove_exception."""
-        event = self.event
-        return {"uid": event.uid} if event else {}
+        # Keep the beta 4 UID dedicated to exceptions for remove_exception.
+        now = dt_util.utcnow()
+        pending = [(bounds(row)[0], uid) for uid, row in self.coordinator.rows.items()
+                   if bounds(row)[1] > now]
+        return {"uid": min(pending)[1]} if pending else {}
 
     async def async_get_events(self, hass, start_date, end_date):
-        events = []
-        for uid, row in self.coordinator.rows.items():
-            start, end = bounds(row)
-            if start < end_date and end > start_date:
-                events.append((start, _event(uid, row)))
-        return [event for _, event in sorted(events, key=lambda pair: pair[0])]
+        if end_date <= start_date:
+            return []
+        events = list(self._manual(start_date, end_date))
+        day = start_date.astimezone(PARIS).date()
+        while datetime.combine(day, time.min, PARIS) < end_date:
+            for event in self._generated(day):
+                start, end = self._bounds(event)
+                if start < end_date and end > start_date:
+                    events.append(event)
+            day += timedelta(days=1)
+        return sorted(events, key=lambda event: (self._bounds(event)[0], event.uid))
+
+    def _lesson(self, uid):
+        try:
+            day = date.fromisoformat(uid.split(":")[1])
+        except (IndexError, ValueError) as exc:
+            raise _error("unknown_event") from exc
+        for event in self._generated(day):
+            if event.uid == uid:
+                return event
+        raise _error("unknown_event")
 
     async def _change(self, uid, event=None, *, create=False, clear=False):
         coordinator = self.coordinator
         async with coordinator.edit_lock:
             rows = dict(coordinator.rows)
+            original = None
+            if uid and uid.startswith("info:"):
+                raise _error("read_only")
+            if uid and uid.startswith("class:"):
+                lesson = self._lesson(uid)
+                original = [lesson.start.time().isoformat(), lesson.end.time().isoformat()]
+                skip = event is None
+                if skip:
+                    event = {EVENT_START: lesson.start, EVENT_END: lesson.end,
+                             "summary": self._label("skip")}
+                uid, create = uuid4().hex, True
+            elif uid in rows and "original" in rows[uid] and event is not None:
+                original = rows[uid]["original"]
+                lesson_day = decode(rows[uid])["first"]
+                skip = False
             if clear:
                 rows.clear()
             elif not create and uid not in rows:
@@ -84,6 +194,11 @@ class ExceptionCalendar(SchoolEntity, CalendarEntity):
                        "all_day": not isinstance(start, datetime),
                        "summary": event["summary"].strip(),
                        "description": event.get("description"), "location": event.get("location")}
+                if original:
+                    expected = lesson.start.date() if create else lesson_day
+                    if row["all_day"] or start.astimezone(PARIS).date() != expected:
+                        raise _error("same_day")
+                    row.update(original=original, skip=skip)
                 try:
                     decode(row)
                 except ValueError as exc:
@@ -126,6 +241,8 @@ class ExceptionCalendar(SchoolEntity, CalendarEntity):
         await self.async_create_event(**{EVENT_START: begin, EVENT_END: finish, "summary": reason})
 
     async def async_remove_exception(self, uid):
+        if uid not in self.coordinator.rows:
+            raise _error("unknown_event")
         await self.async_delete_event(uid)
 
     async def async_clear_exceptions(self, confirm):
