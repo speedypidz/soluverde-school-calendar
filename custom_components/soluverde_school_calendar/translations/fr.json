@@ -300,6 +300,21 @@
     },
     "same_half": {
       "message": "Gardez le créneau dans sa demi-journée. Pour le déplacer de l’autre côté de midi, annulez-le puis ajoutez un cours."
+    },
+    "add_missing_times": {
+      "message": "Pour ajouter un cours supplémentaire, renseignez les heures de début et de fin. Pour une absence, choisissez « Absence ou annulation de cours » (cancel)."
+    },
+    "replace_missing_times": {
+      "message": "Pour modifier les horaires, indiquez les nouvelles heures de début et de fin. Pour une absence, choisissez « Absence ou annulation de cours » (cancel)."
+    },
+    "cancel_with_times": {
+      "message": "Pour une absence, retirez les heures de début et de fin. Choisissez la journée entière, le matin ou l’après-midi."
+    },
+    "invalid_cancel_range": {
+      "message": "Pour une demi-journée, laissez le dernier jour vide. Pour plusieurs jours, choisissez « Journée entière » et une date de fin égale ou postérieure à la date de début."
+    },
+    "cancel_fields_only": {
+      "message": "Pour ajouter un cours ou modifier les horaires, laissez « Journée entière » et retirez le dernier jour. Les heures définissent la période. Pour une absence, choisissez « Absence ou annulation de cours » (cancel)."
     }
   },
   "selector": {
@@ -311,9 +326,9 @@
     },
     "mode": {
       "options": {
-        "add": "Ajouter",
-        "replace": "Remplacer",
-        "cancel": "Annuler"
+        "add": "Cours supplémentaire",
+        "replace": "Modification des horaires",
+        "cancel": "Absence ou annulation de cours"
       }
     },
     "part": {
@@ -339,7 +354,8 @@
           "name": "Dernier jour inclus (annulation uniquement)"
         },
         "mode": {
-          "name": "Action"
+          "name": "Type d’exception",
+          "description": "Pour une absence, choisissez « Absence ou annulation de cours » et laissez les heures vides. Les deux autres choix nécessitent une heure de début et de fin."
         },
         "start": {
           "name": "Début"
@@ -349,7 +365,7 @@
         },
         "part": {
           "name": "Période à annuler",
-          "description": "Matin ou après-midi pour une seule date sans heures."
+          "description": "Pour une absence sur une seule date, choisissez Matin ou Après-midi. Pour un ajout ou une modification, laissez Journée entière. Les heures déterminent la période."
         }
       }
     },

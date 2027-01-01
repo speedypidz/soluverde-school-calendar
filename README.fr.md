@@ -125,6 +125,8 @@ localement jusqu’à suppression de l’événement ou du profil.
 
 Dans **Developer tools → Actions**, passez en mode YAML. Copiez un seul bloc à la fois et remplacez `calendar.alex_school_calendar` par l’identifiant du calendrier de l’enfant. Adaptez les dates avant d’exécuter l’action.
 
+**Pour une absence le matin**, choisissez **Absence ou annulation de cours** (`cancel`) puis **Matin** (`part: morning`). Laissez les heures vides. Le mode **Cours supplémentaire** (`add`) ajoute du temps de classe et nécessite les deux heures, comme **Modification des horaires** (`replace`).
+
 **Pour une journée sans cours, aucune heure n’est nécessaire.** Seuls `day` et `reason` sont obligatoires dans `data`. Choisissez un motif court, visible dans le calendrier et l’historique.
 
 | Objectif | Mode | Champs à ajouter à `day` et `reason` |

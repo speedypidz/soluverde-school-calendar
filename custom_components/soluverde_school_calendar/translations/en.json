@@ -300,6 +300,21 @@
     },
     "same_half": {
       "message": "Keep the event in its half-day. To move it across noon, cancel it and add a new class."
+    },
+    "add_missing_times": {
+      "message": "Enter start and end times for an extra class. For an absence, select “Absence or class cancellation” (cancel)."
+    },
+    "replace_missing_times": {
+      "message": "Enter the new start and end times to change class hours. For an absence, select “Absence or class cancellation” (cancel)."
+    },
+    "cancel_with_times": {
+      "message": "Remove the start and end times for an absence. Select Full day, Morning or Afternoon."
+    },
+    "invalid_cancel_range": {
+      "message": "For a half-day, leave the last day blank. For multiple days, select Full day and a last day on or after the start date."
+    },
+    "cancel_fields_only": {
+      "message": "For extra classes or changed hours, leave Full day selected and remove the last day. The times determine the period. For an absence, select “Absence or class cancellation” (cancel)."
     }
   },
   "selector": {
@@ -311,9 +326,9 @@
     },
     "mode": {
       "options": {
-        "add": "Add",
-        "replace": "Replace",
-        "cancel": "Cancel"
+        "add": "Extra class",
+        "replace": "Change class hours",
+        "cancel": "Absence or class cancellation"
       }
     },
     "part": {
@@ -339,7 +354,8 @@
           "name": "Last day included (cancellation only)"
         },
         "mode": {
-          "name": "Action"
+          "name": "Exception type",
+          "description": "For an absence, choose “Absence or class cancellation” and leave the times blank. Both other options require start and end times."
         },
         "start": {
           "name": "Start time"
@@ -349,7 +365,7 @@
         },
         "part": {
           "name": "Period to cancel",
-          "description": "Morning or afternoon for a single date without times."
+          "description": "For a single date, select Morning or Afternoon to cancel that half-day. For extra classes or changed hours, leave Full day selected. The times determine the period."
         }
       }
     },

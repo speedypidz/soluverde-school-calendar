@@ -346,9 +346,26 @@ async def start(folder, offline, attempts):
                 assert not await classes()
                 with patch("homeassistant.util.dt.utcnow", return_value=start + timedelta(hours=8)):
                     assert entry.runtime_data.snapshot()["in_class"]
-            await hass.services.async_call(DOMAIN, "add_exception", {
-                **target, "day": "2027-01-04", "part": "morning", "reason": "Absent",
-            }, blocking=True)
+            absence = {**target, "day": "2027-01-04", "part": "morning", "reason": "Absent"}
+            for invalid, error in (
+                ({"mode": "add"}, "add_missing_times"),
+                ({"mode": "replace", "start": "08:00:00"}, "replace_missing_times"),
+                ({"mode": "add", "start": "08:00:00", "end": "10:00:00"}, "cancel_fields_only"),
+                ({"mode": "cancel", "start": "08:00:00"}, "cancel_with_times"),
+                ({"mode": "cancel", "last_day": "2027-01-05"}, "invalid_cancel_range"),
+            ):
+                try:
+                    await hass.services.async_call(
+                        DOMAIN, "add_exception", {**absence, **invalid}, blocking=True
+                    )
+                except HomeAssistantError as exc:
+                    assert exc.translation_key == error, exc
+                else:
+                    raise AssertionError(f"Expected {error}")
+                assert not profile.rows
+            await hass.services.async_call(
+                DOMAIN, "add_exception", {**absence, "mode": "cancel"}, blocking=True
+            )
             assert [e.uid for e in await classes()] == [afternoon.uid]
             slot = entry.runtime_data.day(start.date())
             assert slot.periods == ((afternoon.start, afternoon.end),)

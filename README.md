@@ -116,6 +116,8 @@ Events are stored locally until the event or profile is removed.
 
 In **Developer tools → Actions**, switch to YAML mode. Copy one block at a time and replace `calendar.alex_school_calendar` with the child’s calendar entity ID. Adjust the dates before running the action.
 
+**For a morning absence**, choose **Absence or class cancellation** (`cancel`) and **Morning** (`part: morning`). Leave both times blank. **Extra class** (`add`) adds teaching time. Both this option and **Change class hours** (`replace`) require start and end times.
+
 **An all-day cancellation requires no times.** Only `day` and `reason` are required in `data`. Use a short reason that can appear in the calendar and history.
 
 | Goal | Mode | Fields in addition to `day` and `reason` |

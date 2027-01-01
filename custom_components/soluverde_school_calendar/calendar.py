@@ -215,12 +215,16 @@ class SchoolCalendar(SchoolEntity, CalendarEntity):
         if not reason or reason.startswith("+"):
             raise _error("invalid_exception")
         if mode == "cancel":
-            if start or end or (part != "day" and last_day):
-                raise _error("invalid_exception")
+            if start is not None or end is not None:
+                raise _error("cancel_with_times")
+            if last_day and (part != "day" or last_day < day):
+                raise _error("invalid_cancel_range")
             begin, finish = day, (last_day or day) + timedelta(days=1)
         else:
-            if not start or not end or last_day or part != "day":
-                raise _error("invalid_exception")
+            if start is None or end is None:
+                raise _error("add_missing_times" if mode == "add" else "replace_missing_times")
+            if last_day or part != "day":
+                raise _error("cancel_fields_only")
             begin = datetime.combine(day, start, PARIS)
             finish = datetime.combine(day, end, PARIS)
             if mode == "add":
