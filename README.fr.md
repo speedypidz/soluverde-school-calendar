@@ -72,24 +72,115 @@ localement jusqu’à suppression de l’événement ou du profil.
 
 ### Actions
 
-Dans **Developer tools → Actions**, ciblez le calendrier de l’enfant. Adaptez l’identifiant et la date.
+Dans **Developer tools → Actions**, passez en mode YAML. Copiez un seul bloc à la fois et remplacez `calendar.alex_school_exceptions` par l’identifiant du calendrier de l’enfant. Adaptez les dates avant d’exécuter l’action.
+
+**Pour une journée sans cours, aucune heure n’est nécessaire.** Seuls `day` et `reason` sont obligatoires dans `data`. Choisissez un motif court, visible dans le calendrier et l’historique.
+
+| Objectif | Mode | Champs à ajouter à `day` et `reason` |
+| --- | --- | --- |
+| Annuler la journée | `cancel` par défaut | Aucun |
+| Annuler plusieurs jours | `cancel` | `last_day` inclus |
+| Remplacer les horaires du jour | `replace` | `start` et `end` |
+| Ajouter un créneau | `add` | `start` et `end` |
+
+Les créneaux commencent au plus tôt à 03:00 et se terminent le même jour, en heure de Paris. Une annulation sur la journée entière reste prioritaire sur les créneaux.
+
+#### Annuler une journée sans horaires
+
+Le lundi 11 janvier, tous les cours sont annulés. Le planning habituel reprend le lendemain.
 
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
   entity_id: calendar.alex_school_exceptions
 data:
+  day: "2027-01-11"
+  reason: "Grève"
+```
+
+#### Annuler les cours d’aujourd’hui
+
+Home Assistant calcule la date à l’exécution. Cet exemple suppose que son fuseau horaire est Europe/Paris.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  day: "{{ now().date().isoformat() }}"
+  reason: "Absence"
+```
+
+#### Annuler plusieurs jours consécutifs
+
+L’annulation couvre les 18, 19 et 20 janvier. Ne renseignez ni `start` ni `end`.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  mode: "cancel"
+  day: "2027-01-18"
+  last_day: "2027-01-20"
+  reason: "Fermeture de l’établissement"
+```
+
+#### Conserver uniquement les cours du matin
+
+Le 21 janvier, ce créneau remplace toute la journée. Pour une absence l’après-midi, indiquez les heures où l’enfant **a cours**.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  mode: "replace"
+  day: "2027-01-21"
+  reason: "Matinée uniquement"
+  start: "08:25:00"
+  end: "11:35:00"
+```
+
+#### Ajouter un cours le samedi
+
+Le samedi 9 janvier, l’atelier s’ajoute aux cours éventuels. L’action ajoute elle-même le signe `+` au titre.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  mode: "add"
   day: "2027-01-09"
-  mode: add
   reason: "Atelier"
   start: "09:00:00"
   end: "11:00:00"
 ```
 
-Utilisez les modes `add` et `replace` avec heures de début et de fin, ou `cancel` sans horaires
-avec une date de fin `last_day` facultative et inclusive. Utilisez `soluverde_school_calendar.remove_exception`
-avec `uid` pour un événement (attribut `uid` du calendrier pour l’événement en cours ou le prochain) ou `soluverde_school_calendar.clear_exceptions` avec `confirm: true`
-pour supprimer toutes les exceptions du calendrier ciblé, passées et futures.
+#### Supprimer une seule exception
+
+Dans **Developer tools → States**, recherchez le calendrier. Vérifiez le titre et la date avant de copier l’attribut `uid` à la place de la valeur ci-dessous. Cet attribut désigne l’événement en cours ou le prochain. Pour un autre événement, ouvrez-le directement dans **Calendar**.
+
+```yaml
+action: soluverde_school_calendar.remove_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  uid: "REMPLACER_PAR_UID"
+```
+
+#### Effacer toutes les exceptions d’un enfant
+
+**Attention, cette action supprime toutes les exceptions passées et futures du calendrier ciblé.** Vérifiez l’identifiant avant de confirmer. Les horaires hebdomadaires et l’alternance A/B sont conservés.
+
+```yaml
+action: soluverde_school_calendar.clear_exceptions
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  confirm: true
+```
 
 ## Sources du calendrier
 

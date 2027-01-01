@@ -68,24 +68,115 @@ Events are stored locally until the event or profile is removed.
 
 ### Actions
 
-In **Developer tools → Actions**, target the child's calendar. Adjust the entity ID and date.
+In **Developer tools → Actions**, switch to YAML mode. Copy one block at a time and replace `calendar.alex_school_exceptions` with the child’s calendar entity ID. Adjust the dates before running the action.
+
+**An all-day cancellation requires no times.** Only `day` and `reason` are required in `data`. Use a short reason that can appear in the calendar and history.
+
+| Goal | Mode | Fields in addition to `day` and `reason` |
+| --- | --- | --- |
+| Cancel one day | `cancel` by default | None |
+| Cancel several days | `cancel` | `last_day` inclusive |
+| Replace the day's schedule | `replace` | `start` and `end` |
+| Add a period | `add` | `start` and `end` |
+
+Timed events start at 03:00 or later and end on the same day in Paris time. All-day cancellations take priority over timed events.
+
+#### Cancel one day without times
+
+All classes on Monday 11 January are cancelled. The usual schedule resumes the next day.
 
 ```yaml
 action: soluverde_school_calendar.add_exception
 target:
   entity_id: calendar.alex_school_exceptions
 data:
+  day: "2027-01-11"
+  reason: "Strike"
+```
+
+#### Cancel today’s classes
+
+Home Assistant evaluates the date when the action runs. This example assumes its time zone is Europe/Paris.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  day: "{{ now().date().isoformat() }}"
+  reason: "Absent"
+```
+
+#### Cancel consecutive days
+
+This covers 18, 19 and 20 January. Omit both `start` and `end`.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  mode: "cancel"
+  day: "2027-01-18"
+  last_day: "2027-01-20"
+  reason: "School closure"
+```
+
+#### Keep morning classes only
+
+This period replaces the whole day on 21 January. For an afternoon absence, specify when the child **still has class**.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  mode: "replace"
+  day: "2027-01-21"
+  reason: "Morning only"
+  start: "08:25:00"
+  end: "11:35:00"
+```
+
+#### Add a Saturday class
+
+The workshop on Saturday 9 January extends any existing schedule. The action adds the `+` prefix automatically.
+
+```yaml
+action: soluverde_school_calendar.add_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  mode: "add"
   day: "2027-01-09"
-  mode: add
-  reason: "Atelier"
+  reason: "Workshop"
   start: "09:00:00"
   end: "11:00:00"
 ```
 
-Use `add` or `replace` with start and end times. Use `cancel` without times and with an optional
-inclusive `last_day`. Use `soluverde_school_calendar.remove_exception` with `uid` for one event. The calendar exposes the current or next event’s `uid` as an attribute.
-Calling `soluverde_school_calendar.clear_exceptions` with `confirm: true` deletes all past and future
-exceptions in the targeted calendar.
+#### Remove one exception
+
+Find the calendar in **Developer tools → States**. Verify the title and date before replacing the placeholder with the `uid` attribute. This identifies the current or next event. For another event, open it directly in **Calendar**.
+
+```yaml
+action: soluverde_school_calendar.remove_exception
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  uid: "REPLACE_WITH_UID"
+```
+
+#### Clear all exceptions for one child
+
+**This deletes every past and future exception in the targeted calendar.** Check the entity ID before confirming. Weekly schedules and A/B rotation are preserved.
+
+```yaml
+action: soluverde_school_calendar.clear_exceptions
+target:
+  entity_id: calendar.alex_school_exceptions
+data:
+  confirm: true
+```
 
 ## Calendar sources
 
