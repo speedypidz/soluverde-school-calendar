@@ -32,3 +32,15 @@ def bounds(row):
         return tuple(datetime.combine(date.fromisoformat(row[k]), time.min, PARIS)
                      for k in ("start", "end"))
     return tuple(datetime.fromisoformat(row[k]).astimezone(PARIS) for k in ("start", "end"))
+
+
+def next_exception(events, today):
+    """Select the date and reason together. All-day events start at midnight."""
+    event = min(
+        (item for item in events if item["first"] > today),
+        key=lambda item: (item["first"], item.get("period", (time.min,))[0], item["reason"]),
+        default=None,
+    )
+    if event is None:
+        return None, None
+    return event["first"], event["reason"][:255]

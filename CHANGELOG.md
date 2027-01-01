@@ -3,7 +3,7 @@
 ## 1.0.0-beta.4 — Unreleased
 
 - Support fixed or alternating weeks with an optional school holiday pause.
-- Add an editable local exception calendar and six indicators to each profile.
+- Add an editable local exception calendar and seven indicators to each profile, including the date and reason for the next exception.
 - Support one-off cancellations, replacements and additions from Calendar and actions.
 - Preserve existing profile identifiers, weekly hours and official holiday sensors.
 

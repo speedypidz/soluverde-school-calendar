@@ -176,6 +176,9 @@
       },
       "next_exception": {
         "name": "Prochaine exception"
+      },
+      "next_exception_reason": {
+        "name": "Motif de la prochaine exception"
       }
     },
     "button": {

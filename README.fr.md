@@ -18,7 +18,7 @@ Les données proviennent du [ministère de l’Éducation nationale](https://www
 ## Emploi du temps et mise à jour
 
 Remplacez le dossier de l’intégration et redémarrez HA sans supprimer les profils.
-Chaque profil compte 30 entités. Ouvrez **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
+Chaque profil compte 31 entités. Ouvrez **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
 Modifiez l’académie et les sept jours sur le même formulaire. Les horaires existants sont conservés.
 Utilisez l’heure de Paris entre 03:00 et 23:59, sans chevauchement, par exemple
 `08:25-11:35, 13:25-16:35`. Laissez les jours sans cours vides.
@@ -65,8 +65,12 @@ Chaque créneau doit rester dans une même journée à partir de 03:00. Un cours
 peut avoir lieu pendant une fermeture officielle, sans modifier les capteurs de vacances ou de jours fériés.
 Supprimez l’événement pour rétablir les horaires habituels.
 
-Les indicateurs signalent toute exception aujourd’hui ou demain, son motif aujourd’hui et
-la prochaine date de début après aujourd’hui. Les titres sont visibles dans Home Assistant et
+Les indicateurs signalent les exceptions du jour et du lendemain, ainsi que le motif du jour.
+**Prochaine exception** et **Motif de la prochaine exception** indiquent la date et le motif
+du premier événement qui commence après aujourd’hui. Pour une même date, une journée entière
+est prioritaire, puis le premier créneau horaire. Sans événement futur, les deux capteurs sont indisponibles.
+
+Les titres sont visibles dans Home Assistant et
 peuvent figurer dans l’historique. Préférez un motif générique. Les événements restent stockés
 localement jusqu’à suppression de l’événement ou du profil.
 

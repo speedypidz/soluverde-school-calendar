@@ -18,7 +18,7 @@ Source data comes from the [French Ministry of Education](https://www.data.gouv.
 ## Weekly timetable and upgrades
 
 Replace the integration folder, restart HA and keep existing profiles. Each
-profile has 30 entities. Open **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
+profile has 31 entities. Open **Settings → Devices & services → SoluVerde – School Calendar → Configure**.
 Edit the academy and all seven days on one form. Existing schedules are retained.
 Use non-overlapping Paris times between 03:00 and 23:59, for example
 `08:25-11:35, 13:25-16:35`. Leave days without classes blank.
@@ -62,7 +62,11 @@ Additions extend that schedule. Overlapping periods merge. Each timed event must
 Paris day from 03:00. An exceptional class can override official closures without changing
 the holiday sensors. Remove the event to restore normal hours.
 
-Sensors indicate exceptions today and tomorrow, today’s reason and the next start date after today.
+Sensors report exceptions today and tomorrow and today's reason.
+**Next exception** and **Reason for next exception** show the date and reason for the first
+event starting after today. On the same date, all-day events come first, then the earliest
+timed event. Both sensors are unavailable when there are no future events.
+
 Titles are visible in Home Assistant and may be recorded in history. Keep them generic.
 Events are stored locally until the event or profile is removed.
 

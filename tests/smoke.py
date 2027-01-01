@@ -29,7 +29,7 @@ def check_icons(hass, entry):
     coordinator = entry.runtime_data
     snapshot = coordinator.data
     specs = coordinator.entity_icons
-    assert len(specs) == 30, specs
+    assert len(specs) == 31, specs
     for value in (False, True):
         overrides = {key: value for key, spec in specs.items() if "state" in spec}
         assert len(overrides) == 15
@@ -45,7 +45,7 @@ def check_icons(hass, entry):
             expected = spec["state"]["on"] if key in overrides and value else spec["default"]
             assert state.attributes.get("icon") == expected, (key, state, expected)
     coordinator.async_set_updated_data(snapshot)
-    print("All 30 entity icons verified for both states", flush=True)
+    print("All 31 entity icons verified for both states", flush=True)
 
 
 async def check_buttons(hass, entry, attempts, offline):
@@ -283,10 +283,21 @@ async def start(folder, offline, attempts):
             "end_date": (today + timedelta(days=2)).isoformat(),
         }, blocking=True)
         assert entry.runtime_data.data["exception_tomorrow"]
+        assert entry.runtime_data.data["next_exception_reason"] is None
+        future = today + timedelta(days=3)
+        await hass.services.async_call(DOMAIN, "add_exception", {
+            **target, "day": future.isoformat(), "reason": "School trip",
+        }, blocking=True)
+        reason_id = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_next_exception_reason")
+        assert entry.runtime_data.data["next_exception"] == future
+        assert hass.states.get(reason_id).state == "School trip"
+        assert second.runtime_data.data["next_exception_reason"] is None
         await hass.services.async_call(DOMAIN, "clear_exceptions", {
             **target, "confirm": True,
         }, blocking=True)
         assert not entry.runtime_data.events
+        assert hass.states.get(reason_id).state == "unavailable"
+        assert entry.runtime_data.data["next_exception"] is None
         await hass.config_entries.async_remove(second.entry_id)
         print("Weekly timetable and local holiday options verified", flush=True)
         check_icons(hass, entry)

@@ -16,7 +16,7 @@ from .const import DOMAIN, URL
 from .school_engine import local_date, lookup, parse
 from .holidays import bridge_index, default_region, public_state, territory
 from .public_data import PublicData
-from .exceptions import decode
+from .exceptions import decode, next_exception
 from .timetable import DAYS, Rotation, day_events, next_boundary, parse_day, project
 
 _LOGGER = logging.getLogger(__name__)
@@ -167,14 +167,15 @@ class CalendarCoordinator(DataUpdateCoordinator):
         next_day = today + timedelta(days=1)
         rotation = self.rotation()
         changes = day_events(self.events, today)
-        upcoming = [e["first"] for e in self.events if e["first"] > today]
+        next_date, next_reason = next_exception(self.events, today)
         return {**project(now, self.week, self.closure, rotation, self.week_b, self.events),
                 "current_week": rotation.label(today) if rotation else "fixed",
                 "next_week": rotation.label(today + timedelta(days=7)) if rotation else "fixed",
                 "exception_today": bool(changes),
                 "exception_tomorrow": bool(day_events(self.events, next_day)),
                 "exception_reason": " / ".join(e["reason"] for e in changes)[:255] or None,
-                "next_exception": min(upcoming, default=None),
+                "next_exception": next_date,
+                "next_exception_reason": next_reason,
                 "public_holiday": public_state(self.public.index, self.region, today),
                 "public_holiday_tomorrow": public_state(self.public.index, self.region, next_day),
                 "school_bridge": None if current is None else (self.academy, today) in self.source.bridges,
