@@ -4,18 +4,24 @@
 
 > SoluVerde a développé cette intégration avec l’aide de ChatGPT pour la conception, le code, les tests et la documentation.
 
-Cette intégration Home Assistant permettra aux automatisations de savoir
+Cette intégration Home Assistant permet aux automatisations de savoir
 quand chaque élève a cours, y compris les demi-journées et les exceptions.
 
-## Avancement
+<!-- ha-marketplace:exclude-start -->
+[![Ouvrir dans le Marketplace de Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=speedypidz&repository=soluverde-school-calendar&category=integration)
 
-Version de test **1.0.0-beta.9** pour Home Assistant Core **2026.12.4**
-ou ultérieur. Cette bêta couvre les zones A, B, C, la Corse et onze territoires ultramarins (couverture partielle). Elle suit les
+Ouvrez ce lien avec un compte administrateur connecté à GitHub. Installez l’intégration, redémarrez Home Assistant et reprenez [la configuration](#configuration) à l’étape 2.
+<!-- ha-marketplace:exclude-end -->
+
+## Compatibilité et couverture
+
+Version **1.0.0** pour Home Assistant Core **2026.12.4**
+ou ultérieur. Cette version couvre les zones A, B, C, la Corse et onze territoires ultramarins (couverture partielle). Elle suit les
 dates officielles de vacances hors ponts, de minuit local jusqu’à la veille
 de la reprise incluse.
 Les données proviennent du [ministère de l’Éducation nationale](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
-### Calendriers locaux de la bêta 9
+### Calendriers locaux
 
 Dans **Académie ou territoire**, sélectionnez la collectivité. Les dates scolaires
 ci-dessous sont intégrées à cette version. Actualiser le flux national ne les prolonge pas.
@@ -361,14 +367,14 @@ et un bouton d’actualisation. Le bouton interroge uniquement la source choisie
 sans attendre les 24 heures. Tous les profils qui la partagent sont mis à jour.
 En cas d’échec, la date et les données précédentes sont conservées.
 
-## Installation manuelle
+## Configuration
 
-1. Copiez le dossier `custom_components/soluverde_school_calendar` au même
+1. Pour une installation manuelle, copiez le dossier `custom_components/soluverde_school_calendar` au même
    emplacement sous le répertoire de configuration de HA. Redémarrez Home Assistant.
 2. Ouvrez **Settings → Devices & services → Add integration → SoluVerde – School Calendar**.
 3. Saisissez un nom unique puis cliquez sur **Submit**. Sur l’écran suivant, sélectionnez une académie et choisissez un horaire proposé pour chaque jour ou saisissez le vôtre. Laissez les jours sans cours vides. Utilisez **Add service** pour un autre enfant et **Configure** pour modifier un profil.
 4. Vérifiez l’académie, la zone, les six indicateurs du calendrier, les quatre
-   indicateurs de diagnostic et les deux boutons. Laissez le chauffage déconnecté pendant les tests.
+   indicateurs de diagnostic et les deux boutons. Vérifiez un jour de classe et un jour de vacances avant d’activer les automatisations.
 
 La première installation requiert Internet. Les profils partagent un export
 quotidien enregistré localement. Aucun nom de profil n’est envoyé au ministère.

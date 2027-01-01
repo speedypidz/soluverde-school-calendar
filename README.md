@@ -7,15 +7,21 @@ English · [Français](README.fr.md)
 Home Assistant integration for French school calendars. The goal is to tell
 automations when each student has class, including half days and exceptions.
 
-## Development status
+<!-- ha-marketplace:exclude-start -->
+[![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=speedypidz&repository=soluverde-school-calendar&category=integration)
 
-Preview **1.0.0-beta.9** for Home Assistant Core **2026.12.4** or later.
-This preview covers zones A, B, C, Corsica and eleven overseas territories (partial coverage). It reports official
+Open the link with an administrator account connected to GitHub. Install the integration, restart Home Assistant and follow [setup](#setup) from step 2.
+<!-- ha-marketplace:exclude-end -->
+
+## Compatibility and coverage
+
+Version **1.0.0** for Home Assistant Core **2026.12.4** or later.
+This version covers zones A, B, C, Corsica and eleven overseas territories (partial coverage). It reports official
 holiday dates, excluding bridges, from local midnight up to but excluding
 the return date.
 Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
-### Local school calendars in beta 9
+### Local school calendars
 
 Choose the territory under **Academy or territory**. These dates ship with the
 integration. Refreshing ministry data does not extend them. The public holiday
@@ -350,14 +356,14 @@ success (or immediately if never synced) and a refresh button. A button skips
 the daily wait for that source only. All profiles sharing it update together.
 A failed attempt keeps the previous timestamp and cached data.
 
-## Manual installation
+## Setup
 
-1. Copy `custom_components/soluverde_school_calendar` to the same path under
+1. For manual installation, copy `custom_components/soluverde_school_calendar` to the same path under
    your HA configuration directory. Restart Home Assistant.
 2. Open **Settings → Devices & services → Add integration → SoluVerde – School Calendar**.
 3. Enter a unique profile name and click **Submit**. On the next screen, choose an academy and pick a preset for each day or enter your own times. Leave days without classes blank. Use **Add service** for another child and **Configure** to edit a profile.
 4. Check the academy, zone, six binary calendar indicators and the four diagnostics and two buttons.
-   Keep production automations disconnected while testing.
+   Verify a school day and a holiday before enabling automations.
 
 The first setup requires internet access. Profiles share one daily export
 cached in HA storage. No profile names are sent. Stale data is flagged after

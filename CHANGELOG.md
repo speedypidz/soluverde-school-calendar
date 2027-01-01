@@ -1,6 +1,15 @@
 # Changelog
 
-## 1.0.0-beta.9 — Unreleased
+## 1.0.0
+
+First stable release, with the same calendar logic and profile format as beta 9.
+
+- Set up a calendar for each student with weekly schedules, alternating weeks and dated exceptions.
+- Track school days, holidays, bridges and upcoming classes in Home Assistant.
+- Reuse cached data during outages. Check the coverage tables before enabling automations.
+- Keep existing beta 9 profiles when upgrading. Wallis-et-Futuna school dates remain limited to 2026.
+
+## 1.0.0-beta.9
 
 - Add local school calendars for Saint-Pierre-et-Miquelon, French Polynesia and New Caledonia.
 - Include Wallis-et-Futuna for 2026. Leave 2027 school dates unknown pending publication.
