@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "custom_components" /
-                    "soluverde_school_calendar"))
+                    "french_school_calendar"))
 from zoneinfo import ZoneInfo
 from exceptions import decode, remove
 

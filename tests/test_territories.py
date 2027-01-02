@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "soluverde_school_calendar"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "french_school_calendar"))
 from holidays import location_options, public_index, territory
 from school_engine import lookup
 from territories import AREAS, CALENDARS, LOCAL_BRIDGES

@@ -20,7 +20,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
 
 
-DOMAIN = "soluverde_school_calendar"
+DOMAIN = "french_school_calendar"
 
 
 def check_icons(hass, entry):
@@ -116,7 +116,7 @@ async def start(folder, offline, attempts):
             return
         print("Opening the school calendar setup form", flush=True)
         result = await hass.config_entries.flow.async_init(
-            "soluverde_school_calendar", context={"source": config_entries.SOURCE_USER}
+            "french_school_calendar", context={"source": config_entries.SOURCE_USER}
         )
         assert result["type"] == "form", result
         assert set(map(str, result["data_schema"].schema)) == {"name"}
@@ -344,7 +344,7 @@ async def start(folder, offline, attempts):
             events = await calendar.async_get_events(hass, start, end)
             return [e for e in events if e.uid.startswith("class:")]
 
-        with patch("custom_components.soluverde_school_calendar.coordinator.lookup", return_value=("A", False)):
+        with patch("custom_components.french_school_calendar.coordinator.lookup", return_value=("A", False)):
             entry.runtime_data.day.cache_clear()
             profile = entry.runtime_data
             record = profile.record(start.date())
@@ -462,7 +462,7 @@ async def start(folder, offline, attempts):
         check_icons(hass, entry)
         coordinator = entry.runtime_data
         assert len(coordinator.week[0]) == 2 and not coordinator.week[2]
-        with patch("custom_components.soluverde_school_calendar.coordinator.lookup", return_value=("A", False)):
+        with patch("custom_components.french_school_calendar.coordinator.lookup", return_value=("A", False)):
             coordinator.day.cache_clear()
             with patch("homeassistant.util.dt.utcnow", return_value=datetime(2027, 1, 4, 8, tzinfo=UTC)):
                 data = coordinator.snapshot()
