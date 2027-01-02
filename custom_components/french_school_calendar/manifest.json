@@ -1,6 +1,9 @@
 {
   "domain": "french_school_calendar",
   "name": "French School Calendar",
+  "categories": [
+    "productivity_information.calendars_todos"
+  ],
   "codeowners": [
     "@speedypidz"
   ],
