@@ -1,7 +1,7 @@
 add_exception:
   target:
     entity:
-      integration: soluverde_school_calendar
+      integration: french_school_calendar
       domain: calendar
   fields:
     reason:
@@ -36,7 +36,7 @@ add_exception:
 remove_exception:
   target:
     entity:
-      integration: soluverde_school_calendar
+      integration: french_school_calendar
       domain: calendar
   fields:
     day:
@@ -61,7 +61,7 @@ remove_exception:
 clear_exceptions:
   target:
     entity:
-      integration: soluverde_school_calendar
+      integration: french_school_calendar
       domain: calendar
   fields:
     confirm:

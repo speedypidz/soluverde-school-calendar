@@ -7,7 +7,7 @@ import unittest
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" /
-                       "soluverde_school_calendar"))
+                       "french_school_calendar"))
 from timetable import build_day, parse_day, project
 
 PARIS = ZoneInfo("Europe/Paris")

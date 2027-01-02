@@ -1,4 +1,5 @@
 {
-  "name": "SoluVerde – School Calendar",
+  "name": "French School Calendar",
+  "country": ["FR", "GF", "GP", "MQ", "RE", "YT", "BL", "MF", "PM", "PF", "NC", "WF"],
   "homeassistant": "2026.12.4"
 }

@@ -1,4 +1,4 @@
-# SoluVerde – School Calendar
+# French School Calendar
 
 English · [Français](README.fr.md)
 
@@ -8,7 +8,7 @@ Home Assistant integration for French school calendars. The goal is to tell
 automations when each student has class, including half days and exceptions.
 
 <!-- ha-marketplace:exclude-start -->
-[![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=speedypidz&repository=soluverde-school-calendar&category=integration)
+[![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=speedypidz&repository=ha-french-school-calendar&category=integration)
 
 Open the link with an administrator account connected to GitHub. Install the integration, restart Home Assistant and follow [setup](#setup) from step 2.
 <!-- ha-marketplace:exclude-end -->
@@ -71,8 +71,12 @@ missing from the export can be entered as exceptions.
 
 ## Upgrade and weekly timetable
 
-From beta 5, replace the files and restart Home Assistant. Keep your profiles.
-From earlier releases, record hours and exceptions before recreating profiles.
+**Beta users need a fresh installation.** Back up Home Assistant and record schedules,
+rotations and exceptions before removing the old integration entries and files.
+Install French School Calendar, restart Home Assistant and recreate the profiles.
+There is no automatic migration. Update actions to use `french_school_calendar`
+and check entity IDs in automations and dashboards.
+
 The time zone in **Settings → System → General** sets local dates, noon and class times.
 Exceptions retain their wall-clock times. Restart after changing time zone. Mainland school
 holidays keep their official French dates.
@@ -191,7 +195,7 @@ Timed events start at 03:00 or later and end on the same day in local time. All-
 All classes on Monday 11 January are cancelled. The usual schedule resumes the next day.
 
 ```yaml
-action: soluverde_school_calendar.add_exception
+action: french_school_calendar.add_exception
 target:
   entity_id: calendar.alex_school_calendar
 data:
@@ -204,7 +208,7 @@ data:
 Home Assistant evaluates the date when the action runs.
 
 ```yaml
-action: soluverde_school_calendar.add_exception
+action: french_school_calendar.add_exception
 target:
   entity_id: calendar.alex_school_calendar
 data:
@@ -217,7 +221,7 @@ data:
 This covers 18, 19 and 20 January. Omit both `start` and `end`.
 
 ```yaml
-action: soluverde_school_calendar.add_exception
+action: french_school_calendar.add_exception
 target:
   entity_id: calendar.alex_school_calendar
 data:
@@ -232,7 +236,7 @@ data:
 Use `morning` or `afternoon`. Omit times and `last_day`. The other half stays unchanged.
 
 ```yaml
-action: soluverde_school_calendar.add_exception
+action: french_school_calendar.add_exception
 target:
   entity_id: calendar.alex_school_calendar
 data:
@@ -245,7 +249,7 @@ data:
 #### Replace morning classes only
 
 ```yaml
-action: soluverde_school_calendar.add_exception
+action: french_school_calendar.add_exception
 target:
   entity_id: calendar.alex_school_calendar
 data:
@@ -261,7 +265,7 @@ data:
 The workshop on Saturday 9 January extends any existing schedule. The action adds the `+` prefix automatically.
 
 ```yaml
-action: soluverde_school_calendar.add_exception
+action: french_school_calendar.add_exception
 target:
   entity_id: calendar.alex_school_calendar
 data:
@@ -279,7 +283,7 @@ day or use `afternoon` for the afternoon. If multiple exceptions match, nothing 
 Choose the event in **Calendar** or specify a half-day. Display filters do not restrict matching.
 
 ```yaml
-action: soluverde_school_calendar.remove_exception
+action: french_school_calendar.remove_exception
 target:
   entity_id: calendar.alex_school_calendar
 data:
@@ -290,7 +294,7 @@ data:
 Restore Thursday and Friday of one absence, keeping earlier days. The last day is included.
 
 ```yaml
-action: soluverde_school_calendar.remove_exception
+action: french_school_calendar.remove_exception
 target:
   entity_id: calendar.alex_school_calendar
 data:
@@ -301,7 +305,7 @@ data:
 Check the next reason before removing the first exception starting after today. This removes the whole event, including all days of a multi-day absence.
 
 ```yaml
-action: soluverde_school_calendar.remove_exception
+action: french_school_calendar.remove_exception
 target:
   entity_id: calendar.alex_school_calendar
 data:
@@ -313,7 +317,7 @@ data:
 Find the calendar in **Developer tools → States**. The `uid` attribute refers to the first current or upcoming exception. Check `exception_summary` and `exception_start` before using it. The main calendar title can refer to a class. For another event, open it directly in **Calendar**.
 
 ```yaml
-action: soluverde_school_calendar.remove_exception
+action: french_school_calendar.remove_exception
 target:
   entity_id: calendar.alex_school_calendar
 data:
@@ -325,7 +329,7 @@ data:
 **This deletes every past and future exception in the targeted calendar.** Check the entity ID before confirming. Weekly schedules and A/B rotation are preserved.
 
 ```yaml
-action: soluverde_school_calendar.clear_exceptions
+action: french_school_calendar.clear_exceptions
 target:
   entity_id: calendar.alex_school_calendar
 data:
@@ -340,7 +344,7 @@ identical start and end timestamps covers one day. Longer intervals exclude
 the end date and may overlap public holidays. Neither changes the school
 holiday sensor used by Heating Manager.
 
-Under **Settings → Devices & services → SoluVerde – School Calendar → Configure**
+Under **Settings → Devices & services → French School Calendar → Configure**
 choose each child’s academy. Public holidays are automatic. For Nancy-Metz,
 submit and select the school’s department. For Moselle and Strasbourg,
 a separate screen asks whether the school closes on Good Friday. Select Yes or No to save the profile.
@@ -358,9 +362,9 @@ A failed attempt keeps the previous timestamp and cached data.
 
 ## Setup
 
-1. For manual installation, copy `custom_components/soluverde_school_calendar` to the same path under
+1. For manual installation, copy `custom_components/french_school_calendar` to the same path under
    your HA configuration directory. Restart Home Assistant.
-2. Open **Settings → Devices & services → Add integration → SoluVerde – School Calendar**.
+2. Open **Settings → Devices & services → Add integration → French School Calendar**.
 3. Enter a unique profile name and click **Submit**. On the next screen, choose an academy and pick a preset for each day or enter your own times. Leave days without classes blank. Use **Add service** for another child and **Configure** to edit a profile.
 4. Check the academy, zone, six binary calendar indicators and the four diagnostics and two buttons.
    Verify a school day and a holiday before enabling automations.

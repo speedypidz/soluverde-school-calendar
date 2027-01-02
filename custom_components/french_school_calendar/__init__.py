@@ -1,4 +1,4 @@
-"""SoluVerde school calendar entry lifecycle."""
+"""French School Calendar entry lifecycle."""
 
 import voluptuous as vol
 from homeassistant.const import Platform
