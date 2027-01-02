@@ -382,3 +382,10 @@ time zone data. The separate smoke test requires HA and internet access.
 Use English for code, comments, commits and internal state values.
 Keep the native Home Assistant translation files `translations/en.json`
 and `translations/fr.json` in sync. Use fictional student profiles in tests.
+
+## License
+
+Copyright © 2026–2027 Nicolas Davesne (SoluVerde).
+
+French School Calendar is licensed under the [GNU General Public License, version 3 only](LICENSE)
+(`GPL-3.0-only`). The software is distributed without warranty, to the extent permitted by law.

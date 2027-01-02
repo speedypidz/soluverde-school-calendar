@@ -397,3 +397,10 @@ IANA. Le test de démarrage séparé nécessite Home Assistant et Internet.
 Rédiger le code, les commentaires, les commits et les états internes en anglais.
 Maintenir les mêmes clés dans les traductions natives de Home Assistant
 `translations/en.json` et `translations/fr.json`. Utiliser des profils fictifs dans les tests.
+
+## Licence
+
+Copyright © 2026–2027 Nicolas Davesne (SoluVerde).
+
+French School Calendar est distribué sous la [licence publique générale GNU, version 3 uniquement](LICENSE)
+(`GPL-3.0-only`). Le logiciel est fourni sans garantie dans les limites permises par la loi.
