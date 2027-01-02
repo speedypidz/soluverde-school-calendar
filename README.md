@@ -1,39 +1,41 @@
 # French School Calendar
 
-English · [Français](README.fr.md)
+Calendrier scolaire français par SoluVerde
 
-> SoluVerde developed this integration with help from ChatGPT for design, coding, testing and documentation.
+Français · [English](README.en.md)
 
-Home Assistant integration for French school calendars. The goal is to tell
-automations when each student has class, including half days and exceptions.
+> SoluVerde a développé cette intégration avec l’aide de ChatGPT pour la conception, le code, les tests et la documentation.
+
+Cette intégration Home Assistant permet aux automatisations de savoir
+quand chaque élève a cours, y compris les demi-journées et les exceptions.
 
 <!-- ha-marketplace:exclude-start -->
-[![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=speedypidz&repository=ha-french-school-calendar&category=integration)
+[![Ouvrir dans le Marketplace de Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=speedypidz&repository=ha-french-school-calendar&category=integration)
 
-Open the link with an administrator account connected to GitHub. Install the integration, restart Home Assistant and follow [setup](#setup) from step 2.
+Ouvrez ce lien avec un compte administrateur connecté à GitHub. Installez l’intégration, redémarrez Home Assistant et reprenez [la configuration](#configuration) à l’étape 2.
 <!-- ha-marketplace:exclude-end -->
 
-## Compatibility and coverage
+## Compatibilité et couverture
 
-Version **1.0.0** for Home Assistant Core **2026.12.4** or later.
-This version covers zones A, B, C, Corsica and eleven overseas territories (partial coverage). It reports official
-holiday dates, excluding bridges, from local midnight up to but excluding
-the return date.
-Source data comes from the [French Ministry of Education](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
+Version **1.0.0** pour Home Assistant Core **2026.12.4**
+ou ultérieur. Cette version couvre les zones A, B, C, la Corse et onze territoires ultramarins (couverture partielle). Elle suit les
+dates officielles de vacances hors ponts, de minuit local jusqu’à la veille
+de la reprise incluse.
+Les données proviennent du [ministère de l’Éducation nationale](https://www.data.gouv.fr/dataservices/api-calendrier-scolaire).
 
-### Local school calendars
+### Calendriers locaux
 
-Choose the territory under **Academy or territory**. These dates ship with the
-integration. Refreshing ministry data does not extend them. The public holiday
-feeds refresh independently and local rules fill missing holidays.
-Use the school's time zone in Home Assistant. Dates outside coverage are unknown.
+Dans **Académie ou territoire**, sélectionnez la collectivité. Les dates scolaires
+ci-dessous sont intégrées à cette version. Actualiser le flux national ne les prolonge pas.
+Les jours fériés sont synchronisés séparément et complétés par les fêtes locales.
+Réglez Home Assistant sur le fuseau de l’école. Hors période, les vacances restent inconnues.
 
-| Territory | Verified dates (inclusive) | Detail |
+| Territoire | Période vérifiée, bornes incluses | Particularité |
 | --- | --- | --- |
-| Saint-Pierre-et-Miquelon | 2 Sep 2026 – 1 Sep 2027 | School bridge on 7 May 2027 |
-| French Polynesia | 11 Aug 2026 – 23 Aug 2027 | Summer starts 3 July for écoles et CJA and 4 July for collèges et lycées |
-| New Caledonia | 19 Dec 2026 – 13 Feb 2028 | Pupils return on 15 February 2027 |
-| Wallis-et-Futuna | 16 Feb – 31 Dec 2026 | 2027 school dates pending. Public holidays remain available. |
+| Saint-Pierre-et-Miquelon | 02/09/2026 – 01/09/2027 | Pont le 7 mai 2027 |
+| Polynésie française | 11/08/2026 – 23/08/2027 | Grandes vacances dès le 3 juillet pour les écoles et CJA, le 4 pour les collèges et lycées |
+| Nouvelle-Calédonie | 19/12/2026 – 13/02/2028 | Rentrée le 15 février 2027 |
+| Wallis-et-Futuna | 16/02/2026 – 31/12/2026 | Dates scolaires 2027 en attente. Les jours fériés restent disponibles. |
 
 [Saint-Pierre-et-Miquelon](https://www.ac-spm.fr/spip.php?article54=) ·
 [SPM 2027](https://www.ac-spm.fr/spip.php?article61=) ·
@@ -43,156 +45,165 @@ Use the school's time zone in Home Assistant. Dates outside coverage are unknown
 [NC – 24/09](https://leginova.gouv.nc/textes-consolides/arrete-hcr-3893-t-du-02-05-1991) ·
 [WF – art. 50](https://www.wallis-et-futuna.gouv.fr/contenu/telechargement/14506/119308/file/AIT%20avec%20signature%20-%20MAJ%20DU%2020%20-03-2025.pdf)
 
-### Overseas calendars for 2026–27
+### Outre-mer pour 2026-2027
 
-Choose **Academy or territory**. For Saint-Martin or Saint-Barthélemy, select the
-island itself to use its own public holidays. Both share the Guadeloupe school zone.
-Mid-Lent on 4 March 2027 is a school closure in Guadeloupe and Saint-Martin only.
-The school bridge sensor includes local closures. Use the local Home Assistant time zone.
+Dans **Académie ou territoire**, sélectionnez directement Saint-Martin ou Saint-Barthélemy
+pour obtenir les jours fériés de l’île. Ces deux territoires partagent la zone scolaire
+de Guadeloupe. La mi-carême du 4 mars 2027 concerne la Guadeloupe et Saint-Martin uniquement.
+Le capteur de pont scolaire inclut les fermetures locales. Utilisez le fuseau local dans Home Assistant.
 
-The integration checks the ministry feed against the following academic calendars.
-[Guadeloupe](https://www.ac-guadeloupe.fr/media/21487/download) includes the two islands.
-[Martinique](https://www.ac-martinique.fr/le-calendrier-scolaire-121727) has separate
-March and April breaks. [French Guiana](https://www.ac-guyane.fr/le-calendrier-scolaire-121444)
-starts its Ascension break on 30 April. [Réunion](https://www.ac-reunion.fr/le-calendrier-scolaire)
-and [Mayotte](https://www.education.gouv.fr/calendrier-scolaire-100148) start in August.
+L’intégration compare le flux national aux calendriers des académies.
+La [Guadeloupe](https://www.ac-guadeloupe.fr/media/21487/download) couvre les deux îles.
+La [Martinique](https://www.ac-martinique.fr/le-calendrier-scolaire-121727) distingue
+deux périodes en mars et avril. En [Guyane](https://www.ac-guyane.fr/le-calendrier-scolaire-121444),
+le pont de l’Ascension commence le 30 avril. À [La Réunion](https://www.ac-reunion.fr/le-calendrier-scolaire)
+et à [Mayotte](https://www.education.gouv.fr/calendrier-scolaire-100148), la rentrée a lieu en août.
 
-Coverage ends after 3 July 2027 unless a validated return date is available.
-Mayotte currently has coverage through 22 August 2027. Later years require a
-new calendar review. Missing coverage leaves school holiday status unknown.
+Sans date de reprise validée, la couverture s’arrête après le 3 juillet 2027.
+Mayotte est actuellement couverte jusqu’au 22 août 2027 inclus. Les années suivantes
+nécessitent une nouvelle vérification. Hors couverture, l’état des vacances reste inconnu.
 
-### Corsica
+### Corse
 
-Select **Corse** in the academy list. The national public holiday calendar applies.
-The [academy calendar](https://www.ac-corse.fr/calendrier-scolaire-122048)
-confirms the four breaks and the start of summer on 3 July 2027. Until the ministry
-publishes the summer interval, coverage stops after that date. Local school closures
-missing from the export can be entered as exceptions.
+Choisissez **Corse** dans la liste des académies. Les jours fériés nationaux s’appliquent.
+Le [calendrier académique](https://www.ac-corse.fr/calendrier-scolaire-122048)
+confirme quatre périodes de vacances et le début des vacances d’été le 3 juillet 2027.
+Tant que le ministère ne publie pas la période estivale complète, la couverture
+s’arrête après cette date. Ajoutez en exception les fermetures locales absentes du flux.
 
-## Upgrade and weekly timetable
+## Mise à jour et emploi du temps
 
-**Beta users need a fresh installation.** Back up Home Assistant and record schedules,
-rotations and exceptions before removing the old integration entries and files.
-Install French School Calendar, restart Home Assistant and recreate the profiles.
-There is no automatic migration. Update actions to use `french_school_calendar`
-and check entity IDs in automations and dashboards.
+**Si vous utilisez la bêta, réinstallez l'intégration.** Sauvegardez Home Assistant et notez
+vos horaires, alternances et exceptions avant de supprimer les entrées et les fichiers
+de l'ancienne intégration. Installez French School Calendar, redémarrez Home Assistant
+et recréez les profils. Aucune migration automatique n'est prévue. Utilisez le domaine
+`french_school_calendar` pour les actions et vérifiez les identifiants des entités
+dans les automatisations et les tableaux de bord.
 
-The time zone in **Settings → System → General** sets local dates, noon and class times.
-Exceptions retain their wall-clock times. Restart after changing time zone. Mainland school
-holidays keep their official French dates.
+Le fuseau de **Settings → System → General** détermine les horaires, les dates locales et midi.
+Les exceptions conservent leurs heures locales. Après un changement de fuseau, redémarrez
+Home Assistant. Les vacances métropolitaines conservent les dates officielles françaises.
 
-Use non-overlapping local times between 03:00 and 23:59, for example
-`08:25-11:35, 13:25-16:35`. Leave days without classes blank.
-With no timetable or current or future events, the nine class entities are unavailable.
+Utilisez l’heure locale entre 03:00 et 23:59, sans chevauchement, par exemple
+`08:25-11:35, 13:25-16:35`. Laissez les jours sans cours vides.
+Sans horaires ni événement en cours ou à venir, les neuf capteurs horaires sont indisponibles.
 
-- School today and tomorrow combine the weekly schedule with school holidays,
-  public holidays and bridges. Use an explicit `on` condition in automations.
-- Morning and afternoon refer to periods before and after noon. In class now
-  is scheduled attendance, including the start and excluding the end.
-- Next school day excludes today. Next class start and end are independently
-  the next future boundaries, including after lunch. Predictions stop at missing
-  coverage or 366 days. Unknown results are unavailable.
-- The reason for no classes prioritizes unscheduled days, then school holidays,
-  public holidays and bridges. It shows School day on days with classes.
+- École aujourd’hui et École demain tiennent compte des horaires, des vacances,
+  des jours fériés et des ponts. Testez explicitement l’état `on` dans les automatisations.
+- Midi sépare le matin de l’après-midi. En classe actuellement indique une
+  présence théorique, du début du cours inclus à la fin exclue.
+- Prochain jour d’école exclut aujourd’hui. Les prochaines entrée et sortie
+  sont calculées séparément, pause déjeuner comprise. La recherche s’arrête
+  en cas de couverture insuffisante ou après 366 jours. Les résultats incertains
+  restent indisponibles.
+- Le motif indique en priorité un jour sans cours prévu, puis les vacances,
+  les jours fériés et les ponts. Il affiche « Jour de classe » les jours de cours.
 
-## Alternating weeks
+## Semaines A et B
 
-In **Configure**, enable **Alternate weeks A and B**.
-The displayed times become week A. Choose any date in week A and adjust week B.
-Week B initially copies week A. Clear days without classes. Turning rotation off keeps A
-and removes B when saved.
+La semaine fixe reste le réglage par défaut. Dans **Configure**, activez **Alternate weeks A and B**.
+Les horaires affichés deviennent la semaine A. Choisissez une date de semaine A, puis ajustez la semaine B.
+La première fois, la semaine B reprend les horaires de A. Effacez les jours sans cours.
+Désactiver l’alternance conserve A et supprime B lors de la validation.
 
-Weeks change on Mondays, including across New Year. With pause enabled, a full Monday
-through Friday school holiday does not advance the cycle. Use a recent reference date.
-Missing holiday coverage can make the cycle unavailable. Week sensors refer to the current
-and following calendar weeks.
+L’alternance change le lundi, même au changement d’année. Si la pause est activée,
+une semaine de vacances scolaires du lundi au vendredi ne fait pas avancer le cycle.
+Choisissez une date de référence proche de la rentrée. Si les données manquent pour compter
+les semaines, le cycle peut être indisponible. Les capteurs de semaine indiquent la semaine
+civile actuelle et la suivante.
 
-## Individual school calendar
+## Calendrier scolaire individuel
 
-Open **Calendar** and select the child's school calendar. The APIs supply school holidays,
-bridges and public holidays. The calendar applies the valid timetable and exceptions.
-Attendance, upcoming classes and reasons use these same events. Sync diagnostics monitor
-the feeds directly. The calendar state includes all visible events, including holidays.
-Use **In class now** for attendance.
+Dans **Calendar**, sélectionnez le calendrier scolaire de l’enfant. Les API fournissent
+les vacances, les ponts et les jours fériés. Le calendrier applique ensuite les horaires
+valides et les exceptions. Les capteurs de présence, les prochains cours et les motifs
+lisent les mêmes événements. Les diagnostics de synchronisation suivent chaque API.
+L’état du calendrier tient compte de tous les événements visibles, y compris les vacances.
+Pour savoir si l’enfant est en cours, utilisez **En classe actuellement**.
 
-### Morning and afternoon
+### Matin et après-midi
 
-Keep entering hours as usual. A continuous `08:25-16:35` day creates two independently
-editable events from 08:25 to 12:00 and 12:00 to 16:35 local time. Attendance stays on
-at noon and the next end remains 16:35. Real gaps are preserved. A 09:00-11:00 replacement
-only affects the morning. An addition or replacement crossing noon creates two separate
-exceptions. Remove both to restore the original timetable.
+Saisissez les horaires comme avant. Une journée continue `08:25-16:35` crée deux événements
+indépendants, de 08:25 à 12:00 et de 12:00 à 16:35, heure locale. À midi, le capteur
+reste actif et la fin prévue reste 16:35. Une pause réelle entre deux cours est conservée.
+Un remplacement de 09:00 à 11:00 ne touche que le matin. Un ajout ou remplacement
+traversant midi crée deux exceptions distinctes. Supprimez les deux pour tout rétablir.
 
-### Prepare a new school year
+### Préparer une rentrée sans modifier les années précédentes
 
-1. Open **Configure** and enter the new academy and hours.
-2. Set **Valid from**. For example, 1 September 2027 retains the previous schedule through
-   31 August at the latest. Any earlier end date still applies.
-3. Set **Valid through** to the last included day or leave it blank.
-4. Save and compare a week on each side of the change.
+1. Ouvrez **Configure** et renseignez l’académie et les nouveaux horaires.
+2. Choisissez **Valid from**. Par exemple, le 1er septembre 2027 conserve l’ancienne
+   semaine jusqu’au 31 août au plus tard. Une date de fin antérieure reste respectée.
+3. Renseignez **Valid through** pour définir le dernier jour inclus, ou laissez ce champ vide.
+4. Validez puis vérifiez une semaine avant et après le changement.
 
-A later start archives the earlier timetable, including its academy and A/B rules. Keeping the
-same start or leaving both starts empty edits the latest version for its entire period.
-Archived periods are read-only in the form. Outside a period only manual classes can occur.
-History uses available official data and cannot recover schedules overwritten before this upgrade.
+Une date de début plus tardive archive la version précédente, y compris les semaines A/B
+et l’académie. Garder la même date ou laisser les deux débuts vides modifie la dernière
+version sur toute sa période. Les périodes archivées ne sont pas modifiables depuis le
+formulaire. Hors période, seuls les cours ajoutés manuellement peuvent avoir lieu.
+L’historique est recalculé avec les données officielles disponibles. Il ne reconstitue pas
+les horaires écrasés avant cette mise à jour.
 
-### Display and edits
+### Affichage et modifications
 
-In **Configure**, toggle classes, school holidays, public holidays, bridges and exceptions.
-Optional lunch breaks span noon. A/B labels appear on Mondays. Visibility does not affect
-attendance sensors. Labels, breaks and official closures are read-only.
+Dans **Configure**, affichez ou masquez les cours, les vacances, les jours fériés, les ponts
+et les exceptions. Les pauses encadrant midi et les repères A/B du lundi sont facultatifs.
+Ces options ne changent pas le calcul des capteurs de cours.
+Les légendes, les pauses et les fermetures officielles sont en lecture seule.
 
-- Edit a class in **Calendar** to change just that period on that date.
-- Delete a class to create a “Class cancelled” exception. Other periods remain scheduled.
-- Delete the exception to restore the usual class. To move it to another date, cancel it
-  and create a new event starting with `+`.
-- Hiding exceptions does not undo cancellations.
+- Modifiez l’heure d’un cours dans **Calendar** pour changer ce seul créneau ce jour-là.
+- Supprimez un cours pour créer une exception « Cours annulé ». Le reste de la journée est conservé.
+- Supprimez l’exception pour retrouver le créneau habituel. Pour déplacer un cours vers une
+  autre date, annulez-le puis ajoutez un événement dont le titre commence par `+`.
+- Les exceptions restent prioritaires sur l’emploi du temps. Masquer les exceptions ne rétablit pas les cours annulés.
 
-### Create an exception
+### Créer une exception
 
-In **Calendar**, create an event in the child’s **School calendar** calendar.
-Use local time. Recurring events are unsupported.
+Dans **Calendar**, créez un événement dans le calendrier **School calendar** de l’enfant.
+Utilisez l’heure locale. Les événements récurrents ne sont pas pris en charge.
 
-| Example title | Period | Effect |
+| Exemple de titre | Période | Effet |
 | --- | --- | --- |
-| Strike | All day, one or more days | Cancel all classes |
-| Field trip | 09:00-15:00 | Replace both half-days |
-| + Catch-up | Saturday 10:00–11:00 | Add a class |
+| Grève | Journée entière, un ou plusieurs jours | Annule tous les cours |
+| Sortie | 09:00–15:00 | Remplace les horaires du jour |
+| + Rattrapage | 10:00–11:00 le samedi | Ajoute un créneau |
 
-All-day cancellations take priority. Replacements in the same half-day combine.
-Additions extend that schedule. Overlapping periods merge. Each timed event must stay on one
-local day from 03:00. An exceptional class can override official closures without changing
-the holiday sensors. Remove the event to restore normal hours.
+Une annulation est prioritaire. Les remplacements d’une même demi-journée se cumulent.
+Les ajouts se cumulent avec ces horaires. Les créneaux qui se chevauchent fusionnent.
+Chaque créneau doit rester dans une même journée à partir de 03:00. Un cours exceptionnel
+peut avoir lieu pendant une fermeture officielle, sans modifier les capteurs de vacances ou de jours fériés.
+Supprimez l’événement pour rétablir les horaires habituels.
 
-Sensors report exceptions today and tomorrow and today's reason.
-**Next exception** and **Reason for next exception** show the date and reason for the first
-event starting after today. On the same date, all-day events come first, then the earliest
-timed event. Both sensors are unavailable when there are no future events.
+Les indicateurs signalent les exceptions du jour et du lendemain, ainsi que le motif du jour.
+**Prochaine exception** et **Motif de la prochaine exception** indiquent la date et le motif
+du premier événement qui commence après aujourd’hui. Pour une même date, une journée entière
+est prioritaire, puis le premier créneau horaire. Sans événement futur, les deux capteurs sont indisponibles.
 
-Titles are visible in Home Assistant and may be recorded in history. Keep them generic.
-Events are stored locally until the event or profile is removed.
+Les titres sont visibles dans Home Assistant et
+peuvent figurer dans l’historique. Préférez un motif générique. Les événements restent stockés
+localement jusqu’à suppression de l’événement ou du profil.
 
 ### Actions
 
-In **Developer tools → Actions**, switch to YAML mode. Copy one block at a time and replace `calendar.alex_school_calendar` with the child’s calendar entity ID. Adjust the dates before running the action.
+Dans **Developer tools → Actions**, passez en mode YAML. Copiez un seul bloc à la fois et remplacez `calendar.alex_school_calendar` par l’identifiant du calendrier de l’enfant. Adaptez les dates avant d’exécuter l’action.
 
-**For a morning absence**, choose **Absence or class cancellation** (`cancel`) and **Morning** (`part: morning`). Leave both times blank. **Extra class** (`add`) adds teaching time. Both this option and **Change class hours** (`replace`) require start and end times.
+**Pour une absence le matin**, choisissez **Absence ou annulation de cours** (`cancel`) puis **Matin** (`part: morning`). Laissez les heures vides. Le mode **Cours supplémentaire** (`add`) ajoute du temps de classe et nécessite les deux heures, comme **Modification des horaires** (`replace`).
 
-**An all-day cancellation requires no times.** Only `day` and `reason` are required in `data`. Use a short reason that can appear in the calendar and history.
+**Pour une journée sans cours, aucune heure n’est nécessaire.** Seuls `day` et `reason` sont obligatoires dans `data`. Choisissez un motif court, visible dans le calendrier et l’historique.
 
-| Goal | Mode | Fields in addition to `day` and `reason` |
+| Objectif | Mode | Champs à ajouter à `day` et `reason` |
 | --- | --- | --- |
-| Cancel one day | `cancel` by default | None |
-| Cancel several days | `cancel` | `last_day` inclusive |
-| Cancel one half-day | `cancel` | `part: morning` or `part: afternoon` |
-| Replace affected half-days | `replace` | `start` and `end` |
-| Add a period | `add` | `start` and `end` |
+| Annuler la journée | `cancel` par défaut | Aucun |
+| Annuler plusieurs jours | `cancel` | `last_day` inclus |
+| Annuler une demi-journée | `cancel` | `part: morning` ou `part: afternoon` |
+| Remplacer les demi-journées concernées | `replace` | `start` et `end` |
+| Ajouter un créneau | `add` | `start` et `end` |
 
-Timed events start at 03:00 or later and end on the same day in local time. All-day cancellations take priority over timed events.
+Les créneaux commencent au plus tôt à 03:00 et se terminent le même jour, en heure locale. Une annulation sur la journée entière reste prioritaire sur les créneaux.
 
-#### Cancel one day without times
+#### Annuler une journée sans horaires
 
-All classes on Monday 11 January are cancelled. The usual schedule resumes the next day.
+Le lundi 11 janvier, tous les cours sont annulés. Le planning habituel reprend le lendemain.
 
 ```yaml
 action: french_school_calendar.add_exception
@@ -200,12 +211,12 @@ target:
   entity_id: calendar.alex_school_calendar
 data:
   day: "2027-01-11"
-  reason: "Strike"
+  reason: "Grève"
 ```
 
-#### Cancel today’s classes
+#### Annuler les cours d’aujourd’hui
 
-Home Assistant evaluates the date when the action runs.
+Home Assistant calcule la date à l’exécution.
 
 ```yaml
 action: french_school_calendar.add_exception
@@ -213,12 +224,12 @@ target:
   entity_id: calendar.alex_school_calendar
 data:
   day: "{{ now().date().isoformat() }}"
-  reason: "Absent"
+  reason: "Absence"
 ```
 
-#### Cancel consecutive days
+#### Annuler plusieurs jours consécutifs
 
-This covers 18, 19 and 20 January. Omit both `start` and `end`.
+L’annulation couvre les 18, 19 et 20 janvier. Ne renseignez ni `start` ni `end`.
 
 ```yaml
 action: french_school_calendar.add_exception
@@ -228,12 +239,13 @@ data:
   mode: "cancel"
   day: "2027-01-18"
   last_day: "2027-01-20"
-  reason: "School closure"
+  reason: "Fermeture de l’établissement"
 ```
 
-#### Cancel the afternoon only
+#### Annuler uniquement l’après-midi
 
-Use `morning` or `afternoon`. Omit times and `last_day`. The other half stays unchanged.
+Utilisez `morning` pour le matin ou `afternoon` pour l’après-midi. Laissez les heures et
+`last_day` vides. Les cours de l’autre demi-journée restent inchangés.
 
 ```yaml
 action: french_school_calendar.add_exception
@@ -246,7 +258,7 @@ data:
   reason: "Absence"
 ```
 
-#### Replace morning classes only
+#### Remplacer uniquement le matin
 
 ```yaml
 action: french_school_calendar.add_exception
@@ -255,14 +267,14 @@ target:
 data:
   mode: replace
   day: "2027-01-21"
-  reason: "Workshop"
+  reason: "Atelier"
   start: "09:00:00"
   end: "11:00:00"
 ```
 
-#### Add a Saturday class
+#### Ajouter un cours le samedi
 
-The workshop on Saturday 9 January extends any existing schedule. The action adds the `+` prefix automatically.
+Le samedi 9 janvier, l’atelier s’ajoute aux cours éventuels. L’action ajoute elle-même le signe `+` au titre.
 
 ```yaml
 action: french_school_calendar.add_exception
@@ -271,16 +283,17 @@ target:
 data:
   mode: "add"
   day: "2027-01-09"
-  reason: "Workshop"
+  reason: "Atelier"
   start: "09:00:00"
   end: "11:00:00"
 ```
 
-#### Remove without an ID
+#### Supprimer sans identifiant
 
-Restore the morning of January 8 while preserving any afternoon absence. Omit `part` for the
-day or use `afternoon` for the afternoon. If multiple exceptions match, nothing is removed.
-Choose the event in **Calendar** or specify a half-day. Display filters do not restrict matching.
+Pour rétablir le matin du 8 janvier tout en conservant une éventuelle absence l’après-midi,
+utilisez le bloc suivant. Omettez `part` pour la journée, ou utilisez `afternoon` pour l’après-midi.
+Si plusieurs exceptions correspondent, aucune n’est supprimée. Choisissez alors l’événement
+dans **Calendar** ou précisez sa demi-journée. Les filtres d’affichage ne limitent pas la recherche.
 
 ```yaml
 action: french_school_calendar.remove_exception
@@ -291,7 +304,7 @@ data:
   part: morning
 ```
 
-Restore Thursday and Friday of one absence, keeping earlier days. The last day is included.
+Pour rétablir jeudi et vendredi au sein d’une même absence, sans toucher aux jours précédents, utilisez une plage inclusive.
 
 ```yaml
 action: french_school_calendar.remove_exception
@@ -302,7 +315,7 @@ data:
   last_day: "2027-01-08"
 ```
 
-Check the next reason before removing the first exception starting after today. This removes the whole event, including all days of a multi-day absence.
+Pour supprimer la prochaine exception commençant après aujourd’hui, vérifiez son motif puis exécutez ce bloc. Une absence de plusieurs jours sera supprimée en entier.
 
 ```yaml
 action: french_school_calendar.remove_exception
@@ -312,21 +325,21 @@ data:
   mode: next
 ```
 
-#### Remove one exception
+#### Supprimer une seule exception
 
-Find the calendar in **Developer tools → States**. The `uid` attribute refers to the first current or upcoming exception. Check `exception_summary` and `exception_start` before using it. The main calendar title can refer to a class. For another event, open it directly in **Calendar**.
+Dans **Developer tools → States**, recherchez le calendrier. L’attribut `uid` désigne la première exception en cours ou à venir. Vérifiez `exception_summary` et `exception_start` avant de recopier cet identifiant. Le titre principal peut désigner un cours. Pour un autre événement, ouvrez-le directement dans **Calendar**.
 
 ```yaml
 action: french_school_calendar.remove_exception
 target:
   entity_id: calendar.alex_school_calendar
 data:
-  uid: "REPLACE_WITH_UID"
+  uid: "REMPLACER_PAR_UID"
 ```
 
-#### Clear all exceptions for one child
+#### Effacer toutes les exceptions d’un enfant
 
-**This deletes every past and future exception in the targeted calendar.** Check the entity ID before confirming. Weekly schedules and A/B rotation are preserved.
+**Attention, cette action supprime toutes les exceptions passées et futures du calendrier ciblé.** Vérifiez l’identifiant avant de confirmer. Les horaires hebdomadaires et l’alternance A/B sont conservés.
 
 ```yaml
 action: french_school_calendar.clear_exceptions
@@ -336,56 +349,58 @@ data:
   confirm: true
 ```
 
-## Calendar sources
+## Sources du calendrier
 
-Four binary sensors report public holidays
-and official school bridges separately for today and tomorrow. A bridge with
-identical start and end timestamps covers one day. Longer intervals exclude
-the end date and may overlap public holidays. Neither changes the school
-holiday sensor used by Heating Manager.
+Quatre capteurs indiquent les jours fériés et ponts scolaires officiels
+pour aujourd’hui et demain. Un pont dont les deux dates sont identiques dure
+un jour. Les intervalles plus longs excluent la date de fin et peuvent
+coïncider avec un jour férié. Le capteur de vacances utilisé par Heating
+Manager reste indépendant.
 
-Under **Settings → Devices & services → French School Calendar → Configure**
-choose each child’s academy. Public holidays are automatic. For Nancy-Metz,
-submit and select the school’s department. For Moselle and Strasbourg,
-a separate screen asks whether the school closes on Good Friday. Select Yes or No to save the profile.
+Dans **Settings → Devices & services → French School Calendar → Configure**,
+choisissez l’académie de chaque enfant. Le régime est automatique. Pour Nancy-Metz,
+validez puis choisissez le département de l’école. En Moselle et à Strasbourg,
+un écran dédié demande si l’école ferme le Vendredi saint. Choisissez Oui ou Non pour enregistrer le profil.
 
-The [government public holiday API](https://calendrier.api.gouv.fr/jours-feries/)
-has a separate daily cache per region. Without a cached response, a public
-holiday outage leaves the holiday values and their sync time unavailable.
+L’[API gouvernementale](https://calendrier.api.gouv.fr/jours-feries/) dispose
+d’un cache quotidien par territoire. En cas de panne sans cache, les valeurs
+des jours fériés et leur date de synchronisation sont indisponibles.
 
-## Diagnostics
+## Diagnostic
 
-Each source has a last successful sync time, a warning after 72 hours without
-success (or immediately if never synced) and a refresh button. A button skips
-the daily wait for that source only. All profiles sharing it update together.
-A failed attempt keeps the previous timestamp and cached data.
+Chaque source possède une date de dernière synchronisation réussie, une alerte
+après 72 heures sans succès (immédiate si la source ne s’est jamais synchronisée)
+et un bouton d’actualisation. Le bouton interroge uniquement la source choisie
+sans attendre les 24 heures. Tous les profils qui la partagent sont mis à jour.
+En cas d’échec, la date et les données précédentes sont conservées.
 
-## Setup
+## Configuration
 
-1. For manual installation, copy `custom_components/french_school_calendar` to the same path under
-   your HA configuration directory. Restart Home Assistant.
-2. Open **Settings → Devices & services → Add integration → French School Calendar**.
-3. Enter a unique profile name and click **Submit**. On the next screen, choose an academy and pick a preset for each day or enter your own times. Leave days without classes blank. Use **Add service** for another child and **Configure** to edit a profile.
-4. Check the academy, zone, six binary calendar indicators and the four diagnostics and two buttons.
-   Verify a school day and a holiday before enabling automations.
+1. Pour une installation manuelle, copiez le dossier `custom_components/french_school_calendar` au même
+   emplacement sous le répertoire de configuration de HA. Redémarrez Home Assistant.
+2. Ouvrez **Settings → Devices & services → Add integration → French School Calendar**.
+3. Saisissez un nom unique puis cliquez sur **Submit**. Sur l’écran suivant, sélectionnez une académie et choisissez un horaire proposé pour chaque jour ou saisissez le vôtre. Laissez les jours sans cours vides. Utilisez **Add service** pour un autre enfant et **Configure** pour modifier un profil.
+4. Vérifiez l’académie, la zone, les six indicateurs du calendrier, les quatre
+   indicateurs de diagnostic et les deux boutons. Vérifiez un jour de classe et un jour de vacances avant d’activer les automatisations.
 
-The first setup requires internet access. Profiles share one daily export
-cached in HA storage. No profile names are sent. Stale data is flagged after
-72 hours. Missing coverage yields unavailable, including September without
-the preceding summer. To remove a profile, delete its entry and restart.
+La première installation requiert Internet. Les profils partagent un export
+quotidien enregistré localement. Aucun nom de profil n’est envoyé au ministère.
+Une alerte apparaît après 72 heures sans synchronisation. Une date sans couverture
+donne `unavailable`, y compris en septembre si les vacances d’été précédentes
+manquent. Pour retirer un profil, supprimez son entrée et redémarrez.
 
-Run `python -m unittest discover -s tests -v` with Python 3.13+ and IANA
-time zone data. The separate smoke test requires HA and internet access.
+Lancez `python -m unittest discover -s tests -v` avec Python 3.13+ et les fuseaux
+IANA. Le test de démarrage séparé nécessite Home Assistant et Internet.
 
-## Contributing
+## Contribuer
 
-Use English for code, comments, commits and internal state values.
-Keep the native Home Assistant translation files `translations/en.json`
-and `translations/fr.json` in sync. Use fictional student profiles in tests.
+Rédiger le code, les commentaires, les commits et les états internes en anglais.
+Maintenir les mêmes clés dans les traductions natives de Home Assistant
+`translations/en.json` et `translations/fr.json`. Utiliser des profils fictifs dans les tests.
 
-## License
+## Licence
 
 Copyright © 2026–2027 Nicolas Davesne (SoluVerde).
 
-French School Calendar is licensed under the [GNU General Public License, version 3 only](LICENSE)
-(`GPL-3.0-only`). The software is distributed without warranty, to the extent permitted by law.
+French School Calendar est distribué sous la [licence publique générale GNU, version 3 uniquement](LICENSE)
+(`GPL-3.0-only`). Le logiciel est fourni sans garantie dans les limites permises par la loi.
