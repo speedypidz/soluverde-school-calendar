@@ -171,16 +171,12 @@
       "current_week": {
         "name": "Semaine scolaire actuelle",
         "state": {
-          "A": "A",
-          "B": "B",
           "fixed": "Semaine fixe"
         }
       },
       "next_week": {
         "name": "Semaine scolaire suivante",
         "state": {
-          "A": "A",
-          "B": "B",
           "fixed": "Semaine fixe"
         }
       },

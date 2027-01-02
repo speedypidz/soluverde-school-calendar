@@ -1,0 +1,16 @@
+{
+  "domain": "french_school_calendar",
+  "name": "French School Calendar",
+  "codeowners": [
+    "@speedypidz"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "calendar"
+  ],
+  "documentation": "https://github.com/speedypidz/ha-french-school-calendar",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/speedypidz/ha-french-school-calendar/issues",
+  "version": "1.0.0"
+}

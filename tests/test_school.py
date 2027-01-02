@@ -8,7 +8,7 @@ import unittest
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = ROOT / "custom_components" / "soluverde_school_calendar"
+PACKAGE = ROOT / "custom_components" / "french_school_calendar"
 sys.path.insert(0, str(PACKAGE))
 from school_engine import bridge_index, lookup, parse, local_date
 from holidays import location_options, profile_location

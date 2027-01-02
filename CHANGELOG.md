@@ -1,6 +1,16 @@
 # Changelog
 
-## 1.0.0-beta.9 — Unreleased
+## 1.0.0
+
+First stable release of French School Calendar by SoluVerde.
+
+- Set up a calendar for each student with weekly schedules, alternating weeks and dated exceptions.
+- Track school days, holidays, bridges and upcoming classes in Home Assistant.
+- Reuse cached data during outages. Check the coverage tables before enabling automations.
+- Breaking change for beta users. Reinstall under `french_school_calendar`, recreate profiles and update action names. No automatic migration is provided.
+- Wallis-et-Futuna school dates remain limited to 2026.
+
+## 1.0.0-beta.9
 
 - Add local school calendars for Saint-Pierre-et-Miquelon, French Polynesia and New Caledonia.
 - Include Wallis-et-Futuna for 2026. Leave 2027 school dates unknown pending publication.
@@ -73,7 +83,7 @@ First preview for Home Assistant Core 2026.12.4 or later.
 
 ### Validation
 
-- [GitHub Actions](https://github.com/speedypidz/soluverde-school-calendar/actions/runs/52995760065) passed all nine unit tests and the Home Assistant Core 2026.12.4 integration test. The latter used the live ministry API, then restarted with a four-day-old cache and a simulated API outage.
+- [GitHub Actions](https://github.com/speedypidz/ha-french-school-calendar/actions/runs/52995760065) passed all nine unit tests and the Home Assistant Core 2026.12.4 integration test. The latter used the live ministry API, then restarted with a four-day-old cache and a simulated API outage.
 - A manual installation on a separate Home Assistant instance confirmed the expected academy, zone, both holiday indicators and both diagnostic entities.
 
 ### Known limitations
